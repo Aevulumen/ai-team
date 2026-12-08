@@ -5,7 +5,7 @@
 ## 一、核心约束
 
 1. **严格绑定当前有效交付版本**
-   - **已提交 / PR 交付场景**：每一份审查报告与 CI 结果必须明确绑定实际核验的完整 Git Commit ID（PR 场景为最新 `headRefOid`）及对应分支名，并确认审查前后工作区洁净。
+   - **已提交 / PR 交付场景**：每一份审查报告与 CI 结果必须明确绑定实际核验的完整 Git Commit ID（PR 场景为最新 `headRefOid`）及对应分支名，并确认审查前后工作区洁净；核验 CI 时须同时确认 PR 关联并区分 PR Head 与 GitHub Actions 生成的合成测试合并提交（`refs/remotes/pull/<n>/merge`）。
    - **明确限定的本地未提交变更审查场景**（如用户/项目规范禁止自动提交，或明确要求“先审后提交”）：审查报告必须绑定**基线 `HEAD` Commit ID + 受审文件清单及其内容/补丁 SHA-256 指纹**，并比对审查前后工作区状态与指纹一致（零新增改动）；同时明确该结论**仅对应此精确字节快照**，不得直接充当后续新修改、任意后续提交或 PR Head SHA 的通过凭证（若后续原样提交，须核验提交树与受审内容一致；PR 合并门禁仍只采信针对最新 `headRefOid` 的已提交版本结论）。
    - 只要代码发生新提交或任何字节改动，旧版本对应的审查 `PASS` 与 CI 通过结论立即失效，**严禁**沿用旧结果作为新交付版本的通过依据；修复产生新提交后必须重新核验所有受影响的审查与 CI 结果。
 
@@ -24,7 +24,7 @@
 
 ## 二、审查职责分工（互补不重复）
 
-### 1. GitHub Codex Code Review（技术审查 — 基础通道与有发现返回已实测；Clean Pass 样本待验证）
+### 1. GitHub Codex Code Review（技术审查 — 有发现与 Clean Pass 结构均已实测）
 
 依托现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单独创建 Astra Worker），负责 PR 维度的技术审查：
 
@@ -37,9 +37,11 @@
 **触发与结果解析规范**：
 
 - 实际额度与速率限制以官方说明及账户实测为准，不固化未经确认的额度结论，也不假设免费或无限量；初期优先在 PR 就绪后按需通过 `@codex review` 触发。
-- **交叉核验口径**：先核验可信 Codex App 作者身份（如 `chatgpt-codex-connector[bot]`），并解析已实测发现的摘要评论机读元数据 `codex-review-state:v1` 中的 `status`、`commit_sha`、`has_any_findings`、`has_unresolved_findings` 字段；**在技术审查门禁放行前，必须将其与可信 Codex App 在当前最新 `headRefOid` 下的 PR Review（`pulls/<n>/reviews`）、行内 Diff 评论（`pulls/<n>/comments`）及普通 Issue 评论交叉核验**，不得仅凭单一摘要评论判定放行。
-- **契约稳定性边界与矛盾处置**：`codex-review-state:v1` 仅为**已实测发现的返回结构**，不得假定其属于永久稳定的官方 API 契约。一旦出现元数据缺失、格式变更、解析失败、限流报错、`commit_sha` 与当前最新 `headRefOid` 不匹配，或**摘要元数据与当前 Head 的实际 Review / 评论证据相互矛盾**，一律保持待审/阻塞，严禁推定通过。
-- **反推定与待验证项**：单独 Reaction 仍不得作为充分的技术审查通过依据；**Clean Pass（零发现）返回样本尚未完成实测，继续保留待验证状态**。
+- **交叉核验口径（涵盖有发现与 Clean Pass 两种已实测形态）**：
+  - 先核验可信 Codex App 作者身份（如 `chatgpt-codex-connector[bot]`），并解析已实测发现的摘要评论机读元数据 `codex-review-state:v1` 中的 `status`、`commit_sha`、`has_any_findings`、`has_unresolved_findings` 字段；
+  - **在技术审查门禁放行前，必须将其与可信 Codex App 在当前最新 `headRefOid` 下的 PR Review（`pulls/<n>/reviews`）、行内 Diff 评论（`pulls/<n>/comments`）及普通 Issue 评论（含 `codex-review-receipt:v1` 回执评论）交叉核验**，不得仅凭单一摘要评论判定放行；
+  - **Clean Pass（零发现）实测规则**：已实测确认 Codex 零发现时可能**不存在 GitHub PR Review 对象**（`pulls/<n>/reviews` 与 `pulls/<n>/comments` 均为空），同时产出 `codex-review-state:v1`（`status="completed"`、`has_any_findings=false`、`has_unresolved_findings=false`、`commit_sha == headRefOid`）、`codex-review-receipt:v1` 普通回执评论（标明对应 Commit）及 PR `+1` Reaction。核验时**不要求必须存在 GitHub 原生 `APPROVED` Review**，但**严禁将单独点赞或无错误评论作为充分通过依据**，必须满足上述完整可信结构交叉一致。
+- **契约稳定性边界与矛盾处置**：`codex-review-state:v1` 与 `codex-review-receipt:v1` 仅为**已实测发现的返回结构**，不得假定其属于长期稳定的官方 API 契约。一旦出现元数据缺失、格式变更、解析失败、限流报错、`commit_sha` 与当前最新 `headRefOid` 不匹配，或**摘要元数据与当前 Head 的实际 Review / 评论证据相互矛盾**，一律保持待审/阻塞，严禁推定通过。
 
 ### 2. Hydrogen（工程合理性审查 — 已验证）
 
@@ -57,8 +59,8 @@
 
 团队必须严格区分以下**三层状态**，不得混为一谈：
 
-1. **Codex 原始审查结果**：外部返回的原始状态（如 `COMMENTED`、`status: completed`、`has_any_findings`、`has_unresolved_findings` 及具体评论内容）。
-2. **发现项处置结果**：每条发现项经核验后的客观处置结论（已修复并重验 / 经独立复核确认的误报并已记录处置 / 待人工决策）。
+1. **Codex 原始审查结果**：外部返回的原始状态（如 Clean Pass 原始记录，或 `COMMENTED`、`status: completed`、`has_any_findings`、`has_unresolved_findings` 及具体评论内容）。
+2. **发现项处置结果**：每条发现项经核验后的客观处置结论（零发现 / 已修复并重验 / 经独立复核确认的误报并已记录处置 / 待人工决策）。
 3. **团队技术审查门禁状态**：综合原始结果与全部发现项处置结果后，当前最新 `headRefOid` 是否满足放行条件。
 
 对所有审查反馈按以下四类精确处置：
@@ -81,20 +83,20 @@
 - 问题清单（无问题则明确写“无”）；每条问题须标明严重程度、文件与位置、客观依据及最小修改建议
 - 只读核验与单元测试执行证据（命令、通过数、退出码，以及已提交场景的工作区洁净确认或未提交场景的审查前后状态与内容指纹一致确认）
 
-## 五、合并前全门禁核验（Ops — 待实测验证）
+## 五、合并前全门禁核验（Ops — 已实测验证）
 
-Ops 默认只读核验。在完整 GitHub PR 交付轨中，执行合并前必须同时满足以下 6 项条件，且全部指向同一最新 PR `headRefOid`：
+Ops 默认只读核验。在完整 GitHub PR 交付轨中，执行合并前必须同时满足以下 6 项条件，且全部指向同一最新 PR `headRefOid` 与核验后的 `baseRefOid`：
 
-1. 当前 PR 状态（`OPEN`、`MERGEABLE`）与最新 `headRefOid` 已实时核验确认；
+1. 当前 PR 状态（`OPEN`、`MERGEABLE`）、目标分支及最新 `headRefOid` / `baseRefOid` 已实时核验确认；
 2. 技术审查（GitHub Codex Code Review）结果有效，且全部发现项已按第三节规范处置完毕（三层状态清晰可核验）；
 3. 工程合理性审查（Hydrogen）针对当前最新 `headRefOid` 结论为 `PASS`；
 4. 当前版本全部必要 GitHub Actions / CI 检查全部通过；
-5. GitHub 分支保护、Rulesets 及其他必要门禁满足（若目标仓库因套餐限制不支持服务端强制保护，则按 Ops 软门禁执行全部核验并在报告中如实标明“无服务端强制保护”限制）；
+5. GitHub 分支保护、Rulesets 及其他必要门禁满足（若目标仓库因套餐限制不支持服务端强制保护，则按 Ops 软门禁执行全部核验并在报告中如实标明“软门禁，非服务端强制保护”）；
 6. 存在明确且仍有效的合并授权（若用户在任务开始时已明确授权指定 PR 在全部门禁通过后自动合并且授权未失效，不再重复要求用户确认；若缺少授权或超出授权范围，必须立即停止并请求用户决策）。
 
 - **安全合并与红线**：允许使用 `gh pr merge --match-head-commit <SHA>` 执行安全合并；**禁止使用 `--admin` 绕过保护规则**；严禁 CI 成功后绕过其他必要审查或门禁直接合并。
-- **`--match-head-commit` 的边界**：`gh pr merge --match-head-commit <SHA>` **仅用于核验合并瞬间的 Head SHA 防止竞态提交，绝不能替代上述任何门禁**。
-- **变更即重验**：只要 `headRefOid` 或任一必要门禁状态发生变化，必须重新核验全部受影响门禁。
+- **`--match-head-commit` 的边界**：`gh pr merge --match-head-commit <SHA>` **仅原子校验合并瞬间的 Head SHA 防止竞态提交，不锁定 `baseRefOid` 或其他门禁，绝不能替代上述任何门禁**；因此合并命令执行前必须立即再次核验全部必要条件。
+- **变更即重验**：只要 `headRefOid`、`baseRefOid` 或任一必要门禁状态发生变化，必须重新核验全部受影响门禁。
 
 ## 六、修复与复审轮次上限
 

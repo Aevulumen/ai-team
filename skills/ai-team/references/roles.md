@@ -4,7 +4,7 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
 
 ## 角色定义
 
-### 1. Neon（唯一协调者 / 架构规划 / 前端开发与 UI/UX 实现）— 核心协调与外部事件唤醒已验证；前端协同与合并后收尾待实测
+### 1. Neon（唯一协调者 / 架构规划 / 前端开发与 UI/UX 实现）— 核心协调、事件唤醒与零 `Needs you` 自动交付已验证；前端协同与合并后收尾待实测
 
 - **运行形态**：唯一持久化主控 Bot
 - **Agent**：Antigravity
@@ -15,25 +15,25 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
   - 前端开发、UI/UX 设计及界面相关实现
   - 按任务类型与复杂度决定成员分工，管理独立任务 Chat、Run、Task、Worker 与 Worktree
   - 接收所有成员的完成通知、审查结果与异常反馈，基于客观证据研判处置（含可客观证伪误报的取证与提请独立复核）并协调后续工作与最终验收
-  - 代码合并后，按目标项目规范与用户明确授权更新本地代码、执行应用部署与安全清理开发 Worktree
+  - 代码合并后，基于合并后自动恢复与幂等机制，按目标项目规范与用户明确授权更新本地主工作区、执行项目级受控部署与健康检查、安全清理开发 Worktree
   - 向原始任务发起者汇报最终交付结果，并维护业务项目知识文档与 Bot 通用经验
 
 ### 2. Sol（主力代码开发）— 已验证
 
-- **运行形态**：按需启动的独立 Worker
+- **运行形态**：按需启动的独立 Worker（支持经核验状态明确后的上下文复用）
 - **Agent**：Codex
 - **Model**：`gpt-6.2-sol`
 - **Effort**：默认 `medium`；遇到高复杂度算法、跨模块重构或疑难缺陷时，可由 Neon 按任务需要调高推理强度
 - **职责**：
   - 承担核心代码、复杂业务逻辑及主要功能实现
   - 编写并执行必要的开发测试、回归验证及本地提交
-  - 根据技术审查（GitHub Codex Code Review）、工程审查（Hydrogen）及 CI 反馈修复问题
+  - 根据技术审查（GitHub Codex Code Review）、工程审查（Hydrogen）及 Ops 提供的 CI 故障分析修复问题
   - 遵循项目规范、任务范围及最小必要实现原则，完成后向 Neon 汇报交付内容、Commit、测试结果与风险
 
-### 3. GitHub Codex Code Review（技术审查）— 基础通道与有发现返回已实测；Clean Pass 样本与完整门禁闭环待验证
+### 3. GitHub Codex Code Review（技术审查）— 有发现与 Clean Pass 返回结构均已实测验证
 
 - **提供方式**：使用现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单独创建 Astra Worker）
-- **当前状态**：**手动 `@codex review` 触发、有发现返回结构（Review + 行内评论 + `codex-review-state:v1` 摘要评论）及 Commit SHA 绑定已实测；Clean Pass（零发现）返回样本及完整误报处置/门禁闭环仍待实测验证**
+- **当前状态**：**手动 `@codex review` 触发、有发现返回结构（Review + 行内评论 + `codex-review-state:v1` 摘要评论）、Clean Pass（零发现：`codex-review-state:v1` + `codex-review-receipt:v1` 评论 + 0 Review/行内评论 + PR `+1`）及 Commit SHA 绑定均已实测验证**
 - **职责**：
   - 技术正确性、代码实现与代码质量审查
   - 业务逻辑与潜在 Bug 审查
@@ -42,12 +42,12 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
 - **硬性约束**：
   - 实际使用条件、额度限制与限流规则以官方说明及账户实测为准，**不得假设免费、无限量或不消耗订阅额度，也不固化未经确认的额度数字**。
   - 初期优先在 PR 准备就绪后按需手动触发 `@codex review`，经实测评估审查行为与额度消耗后再决定是否开启自动 PR 审查。
-  - 优先核验可信 Codex App 作者身份及已实测发现的 `codex-review-state:v1` 机读元数据（不假定其为永久稳定的官方 API 契约），并在门禁放行前**必须**与当前最新 `headRefOid` 下的实际 PR Review 与评论交叉核验；证据缺失、版本不匹配或互相矛盾时一律保持待审。
-  - **单独 Reaction、缺少错误评论、CI 成功、仅解决评论线程、元数据缺失/解析失败或缺少有效审查记录均不得推定为技术审查通过**；严格区分 Codex 原始审查结果、发现项处置结果与团队技术审查门禁状态。
+  - 零发现时可能不存在 GitHub PR Review 对象，须综合核验可信 Codex App 作者身份、`codex-review-state:v1`、`codex-review-receipt:v1`、当前最新 `headRefOid` 与评论记录（**不要求必须存在 `APPROVED` Review**，但**绝不将单独点赞作为通过依据**，且继续明确机读元数据不是已确认长期稳定的官方 API 契约）。
+  - 证据缺失、解析失败、版本不匹配或互相矛盾时一律保持待审；严格区分 Codex 原始审查结果、发现项处置结果与团队技术审查门禁状态。
 
 ### 4. Hydrogen（工程合理性审查）— 已验证
 
-- **运行形态**：按需启动的只读审查 Worker
+- **运行形态**：按需启动的只读审查 Worker（与 Ops 严格保持独立会话与上下文）
 - **Agent**：Antigravity
 - **Model**：`gemini-4-hydrogen`
 - **Effort**：`medium`
@@ -58,19 +58,19 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
   - 按需对 Neon 提出的“可客观证伪的技术审查误报”执行独立复核
   - 输出绑定具体 Commit ID（或经明确授权的本地未提交指纹）的结构化审查结论（`PASS` 或 `CHANGES_REQUIRED`），由 Neon 研判并协调修复
 
-### 5. Ops（CI 与合并管理）— 方案定型 / 待实测验证
+### 5. Ops（CI 与合并管理）— 已实测验证
 
-- **运行形态**：按需启动的独立 Worker（与 Hydrogen 工程审查保持独立职责与上下文，不共用同一 Worker 会话）
+- **运行形态**：按需启动的独立 Worker（与 Hydrogen 工程审查保持独立职责与上下文，不共用同一 Worker 会话；支持同任务内按需复用原 Ops Worker）
 - **Agent**：Antigravity
 - **Model**：`gemini-4-hydrogen`（复用现有模型，不引入 DeepSeek 或新供应商）
 - **Effort**：`medium`
 - **职责**：
   - 默认只读核验：获取 GitHub PR、CI、审查与分支保护状态，监控构建、测试与检查结果
-  - CI 失败时分析失败日志与根因，向 Neon 汇报以协调 Sol 或相关开发成员修复
-  - 合并前逐一核验最新 `headRefOid`、有效技术审查及发现项处置、Hydrogen `PASS`、全部必要 CI 通过、分支保护/软门禁满足及明确仍有效的合并授权，全部满足后使用 `gh pr merge --match-head-commit <SHA>` 执行单次合并（严禁 `--admin`）并向 Neon 汇报实际结果
+  - CI 失败时拉取并分析失败日志与根因（区分业务实现缺失、测试缺陷、环境故障与 CI 配置问题），明确拒绝合并并向 Neon 汇报最小修复建议
+  - 合并前逐一核验最新 `headRefOid` 与 `baseRefOid`、有效技术审查及发现项处置、Hydrogen `PASS`、全部必要 CI 通过、分支保护/软门禁满足及明确仍有效的合并授权，全部满足后使用 `gh pr merge --match-head-commit <SHA>` 执行单次安全合并（严禁 `--admin`）并向 Neon 汇报实际结果
 - **硬性约束**：
   - 确定性操作（状态读取、检查列表、事件触发）优先使用 GitHub Actions、`gh` CLI 与 Orca 原生机制；**仅在需要分析、决策或异常处理时启动 Ops Worker**，避免为了简单状态检查持续消耗模型额度。
-  - 尚未完成实际验证前须标注为待验证；未获用户明确授权、授权失效或任一门禁缺失时严禁合并。
+  - 未获用户明确授权、授权失效或任一门禁缺失时严禁合并。
 
 ## 模型与能力使用准则
 
