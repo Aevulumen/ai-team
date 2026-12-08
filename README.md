@@ -11,21 +11,21 @@
 
 ## 团队架构与能力状态
 
-Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchestration 启动，任务完成后允许自动释放。
+Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchestration 启动，任务完成后允许自动释放。不接入 DeepSeek，不单独创建 Astra Worker，不引入新模型供应商或额外付费订阅。
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 需求分析、项目管理、架构协调、前端与界面设计、任务派发、审查决策、最终验收、项目知识维护 | 已验证 |
-| **Sol** | 按需 Worker | Codex / `gpt-6.2-sol` / `medium`（复杂任务可按规则调整） | 核心代码开发、单元测试、缺陷修复、技术实现 | 已验证 |
-| **Hydrogen** | 按需 Worker | Antigravity / `gemini-4-hydrogen` / `medium` | 工程合理性只读审查（过度防御/实现/抽象/权限、冗余、复杂度、易用性与可维护性） | 已验证 |
-| **Astra** | 外部技术审查 | GitHub Codex Code Review | 独立技术代码审查 | 预留角色（待接入外部服务） |
-| **Ops** | CI 与合入协同 | 模型与事件接入方式暂不固定 | CI 状态检查、失败日志分析、修复通知、授权与检查满足后的合并 | 预留角色（待后续测试确定） |
+| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调已验证；前端协同与合并后收尾待实测 |
+| **Sol** | 按需 Worker | Codex / `gpt-6.2-sol` / 默认 `medium`（按复杂度调整） | 核心代码开发、复杂业务逻辑、单元测试、按审查与 CI 反馈修复缺陷 | 已验证 |
+| **GitHub Codex Code Review** | 外部 PR 技术审查 | 现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单设 Astra Worker） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查（实际额度以官方说明与实测为准） | 待接入 / 待验证 |
+| **Hydrogen** | 按需只读 Worker | Antigravity / `gemini-4-hydrogen` / `medium` | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补 | 已验证 |
+| **Ops** | 按需独立 Worker | Antigravity / `gemini-4-hydrogen` / `medium`（与 Hydrogen 审查独立会话；确定性检查优先 Actions/`gh`/Orca） | PR/CI 状态获取、CI 失败分析上报、全门禁核验（技术审查 + 工程审查 + CI + 分支保护 + 授权）与安全合并 | 方案定型 / 待实测验证 |
 
 ## 目录结构
 
 ```text
 ai-team/
-├── README.md                              # 仓库说明、能力状态与结构索引（本文件）
+├── README.md                              # 仓库说明、能力状态与安装兼容指引（本文件）
 ├── bots/
 │   └── neon/
 │       └── SOUL.md                        # Neon 主控 Bot 的可复用 SOUL 模板
@@ -33,11 +33,11 @@ ai-team/
     ├── ai-team/
     │   ├── SKILL.md                       # Neon Bot 专属团队协作规范入口（按需加载下述参考文档）
     │   └── references/
-    │       ├── roles.md                   # 角色分工、模型基线与生命周期规则
-    │       ├── workflow.md                # L1–L4 动态分级工作流、事件调度与跨会话交付协议
-    │       ├── review.md                  # 审查绑定、有效性研判与两轮修复上限规则
-    │       ├── permissions.md             # 常规开发协调权限与高风险人工授权红线
-    │       ├── recovery.md                # 异常处理、状态不确定性边界与熔断机制
+    │       ├── roles.md                   # 角色分工、模型基线与能力验证状态
+    │       ├── workflow.md                # 规划门禁、L1–L4、双轨交付、前后端协同与跨会话协议
+    │       ├── review.md                  # 技术/工程互补审查、反推定通过、合并门禁与复审上限
+    │       ├── permissions.md             # 规划只读门禁、常规权限、高风险红线与副作用幂等
+    │       ├── recovery.md                # 异常处理、未知状态边界、外部事件防重与熔断机制
     │       └── persistence.md             # 五层知识与状态持久化边界规范
     └── ai-team-dispatch/
         └── SKILL.md                       # 普通项目智能体调用 Neon 的跨项目统一入口
