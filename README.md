@@ -15,7 +15,7 @@ Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchest
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调、事件/Deadline 唤醒与零 `Needs you` 自动交付已验证；前端协同与合并后收尾待实测 |
+| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付、单分支前后端串行协同及合并后本地收尾闭环已实测验证；多 Worktree 并行协同与测试/生产环境部署待实测 |
 | **Sol** | 按需 Worker | Codex / `gpt-6.2-sol` / 默认 `medium`（按复杂度调整） | 核心代码开发、复杂业务逻辑、单元测试、按审查与 Ops CI 分析修复缺陷（支持上下文复用） | 已验证 |
 | **GitHub Codex Code Review** | 外部 PR 技术审查 | 现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单设 Astra Worker） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查（实际额度以官方说明与实测为准） | 有发现与 Clean Pass 返回解析及误报处置均已实测验证 |
 | **Hydrogen** | 按需只读 Worker | Antigravity / `gemini-4-hydrogen` / `medium` | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | 已验证 |
@@ -43,13 +43,44 @@ ai-team/
         └── SKILL.md                       # 普通项目智能体调用 Neon 的跨项目统一入口
 ```
 
-## 启用与同步方式（按需手动执行）
+## 能力验证状态与已知限制（Phase 1–4 归档基线）
+
+AI Team 基础建设已完成 Phase 1–4 全链路验收。以下严格区分**已实测验证能力**与**尚未实测能力及已知限制**，后续接入正式业务项目时须按实测边界审慎启用：
+
+### 已实测验证能力
+
+- **团队基建与会话隔离**：五层知识与状态边界、Neon 新会话冷启动加载、规划与执行只读门禁、跨项目 `ai-team-dispatch` 原生路由与独立任务 Chat 隔离。
+- **前后端串行协同与审查闭环**：单分支单 Worktree 严格文件边界串行协同（Sol 核心代码/测试/部署规范 + Neon 实际前端 UI/UX 与集成测试）、GitHub Actions CI 失败与成功定向唤醒、Ops 故障日志分析与负向拦截、Sol 上下文复用修复、Codex 有发现与 Clean Pass（零发现）交叉核验及误报经 Hydrogen 独立复核处置、Hydrogen 独立只读审查、纯 Deadline 排除已终态 CI 重放的有限等待。
+- **安全合并与零 `Needs you` 自动收尾**：Ops 6 项全门禁核验（含软门禁明示）与 `--match-head-commit` 授权 Squash 合并、`github.pr_merged` 与 `worker_done` 双源乱序到达自动恢复与副作用防重、非破坏性 `fast-forward` 本地主工作区同步（含祖先前置核验与更新后精确 SHA 校验）、项目级 `DEPLOY.md` 受控本地演练部署（仅绑定本地回环、隔离数据文件、健康检查 + HTTP CRUD + 真实浏览器 UI 验收）及 7 条件 Worktree 原生安全清理（在已验证支持保留分支的本地 Orca Host 上不传 `--force` 与 `--delete-branch`，保留本地与远程分支）。
+
+### 尚未实测能力与已知限制
+
+- **服务端强制分支保护 / Rulesets**：尚未在启用 GitHub 服务端强制保护与 Required Status Checks 的仓库上实测硬门禁拦截；在受套餐限制的仓库中仍以 Ops 6 项软门禁把关并如实标注。
+- **故障注入异常路径**：以下保护逻辑已由规范与命令参数约束，但尚未通过人工造障注入实测——合并瞬间并发提交触发 `--match-head-commit` 竞态拒绝、主工作区存在脏文件或分支分叉中止同步、部署健康检查失败触发受控回滚、清理 7 项条件不满足中止清理、以及 `worker_done` 先于 `github.pr_merged` 到达后手动移除冗余监听。
+- **跨环境与大规模并行**：多 Worktree 前后端真正并行开发与分支集成、测试/生产环境分层部署、数据库迁移审批及远程配对服务器（`--on`）调度尚未在真实业务项目演练。
+- **第三方外部审查契约边界**：第三方 GitHub App（如 `chatgpt-codex-connector[bot]`）的审查完成事件仍不可直接作为稳定唤醒源，须继续使用排除已终态 CI 的有限 `--once --by` 等待；`codex-review-state:v1` / `codex-review-receipt:v1` 非官方承诺永久稳定 API 契约，解析异常须保持待审阻塞。
+- **Windows 子进程 PID 记录细节**：Windows 下通过启动器拉起本地服务进程时，父启动器进程与实际监听端口的子进程 PID 可能不同，项目级部署脚本应优先指向真实可执行文件或结合端口监听进程记录 `process.json`。
+
+## 启用、跨电脑安装与日常使用
 
 本仓库仅作为团队配置的权威版本源，不会自动修改运行中的 Bot 或全局配置：
 
-- **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`。
-- **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录），由 Orca 在新会话启动时自动为该 Bot 链接。
+- **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`（同步前先将既有配置备份至 Orca 技能扫描目录之外的独立备份目录）。
+- **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录，且**不要直接编辑 Orca 自动生成的 `.agents/skills/` 或 `.claude/skills/`**），由 Orca 在新会话启动时自动为该 Bot 链接。
 - **跨项目全局调用入口（`ai-team-dispatch`）**：供普通项目聊天中的 Codex、Antigravity 等智能体调用 Neon，不复制 `ai-team` 的内部调度规则。仅安装 `ai-team-dispatch` 至全局，两个客户端共用本仓库 `skills/ai-team-dispatch/` 作为唯一版本化配置源，避免多份副本漂移；**CC Switch 原有 Skill 管理方式、目录及链接保持不变**，不将 `ai-team-dispatch` 拷贝进 CC Switch 目录。
+
+### 跨电脑快速安装清单（Windows / macOS / Linux）
+
+1. **前置准备**：安装 Orca（若需使用“仅删 Worktree、保留分支”清理能力，须核验当前 Orca CLI 与目标 Host 支持省略 `--delete-branch` 时默认保留本地分支）、Git、GitHub CLI（执行 `gh auth login` 登录）及对应客户端（Antigravity / Codex），并在 Orca 中创建或确认唯一的持久化主控 Bot（Neon）。
+2. **获取配置源**：在目标机器克隆本仓库至独立配置目录（例如 `<path-to-ai-team>`），切出目标稳定版本标签或 `main` 提交。
+3. **部署 Neon Bot 配置（先备份再同步）**：
+   - 将既有 Bot 主目录下的 `SOUL.md` 与 `skills/ai-team/` 备份至 Bot 主目录之外；
+   - 复制本仓库 `bots/neon/SOUL.md` 至 `<neon-bot-home>/SOUL.md`，复制 `skills/ai-team/` 至 `<neon-bot-home>/skills/ai-team/`（切勿覆盖 `MEMORY.md`、`bot.json`、`AGENTS.md` 或手改 `.agents/skills` / `.claude/skills`）。
+4. **链接全局 `ai-team-dispatch`**：
+   - **Windows**：按下方「Windows 环境下 `ai-team-dispatch` 安装与兼容性说明」分别为 Codex（`Junction`）与 Antigravity（`SymbolicLink`）创建链接；
+   - **macOS / Linux**：先确保父目录存在（`mkdir -p ~/.codex/skills ~/.gemini/config/skills`），确认目标路径无非预期冲突后，分别为 Codex（`~/.codex/skills/ai-team-dispatch`）与 Antigravity（`~/.gemini/config/skills/ai-team-dispatch`）创建指向 `<path-to-ai-team>/skills/ai-team-dispatch` 的目录符号链接（`ln -s`）。
+5. **冷启动核验**：在 Neon 新建只读会话确认 `SOUL.md` 与可用技能列表中的 `ai-team` 已直接加载；在任意业务项目分别新建 Codex / Antigravity 会话确认可用技能列表直接包含 `ai-team-dispatch` 且不含完整 `ai-team`。
+6. **接入正式业务项目**：在目标业务仓库补充 `AGENTS.md` 与 `docs/ai/`（含项目背景、待办、开发日志及满足 7 项要素的 `DEPLOY.md`），建议在远端仓库开启服务端 Branch Protection / Rulesets 与 Required Status Checks，再按需在项目聊天中显式呼叫 AI Team / Neon 项目经理启动独立任务。
 
 ### Windows 环境下 `ai-team-dispatch` 安装与兼容性说明
 
@@ -67,44 +98,75 @@ ai-team/
 
 #### PowerShell 安装命令
 
-先将 `$RepoRoot` 替换为本机 `ai-team` 仓库路径后执行（命令包含目标冲突检查，不覆盖已有文件）：
+先将 `$RepoRoot` 替换为本机 `ai-team` 仓库路径后执行（自动创建缺失父目录、校验每步退出码；已存在且类型与目标均完全匹配当前配置源时幂等跳过，其他冲突安全中止）：
 
 ```powershell
 $RepoRoot    = '<path-to-ai-team>'
 $DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
-$CodexLink   = Join-Path $env:USERPROFILE '.codex\skills\ai-team-dispatch'
-$AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
+if (-not (Test-Path -LiteralPath (Join-Path $DispatchSrc 'SKILL.md'))) { throw "未找到配置源: $DispatchSrc" }
+$ExpectedSrc = (Resolve-Path -LiteralPath $DispatchSrc).Path.TrimEnd('\')
 
-if (-not (Test-Path -LiteralPath $DispatchSrc)) { throw "未找到配置源: $DispatchSrc" }
-if (Test-Path -LiteralPath $CodexLink) { throw "目标已存在，已中止: $CodexLink" }
-if (Test-Path -LiteralPath $AgyLink)   { throw "目标已存在，已中止: $AgyLink" }
+$Specs = @(
+  @{ Link = (Join-Path $env:USERPROFILE '.codex\skills\ai-team-dispatch');          Type = 'Junction';     Flag = '/J' },
+  @{ Link = (Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'); Type = 'SymbolicLink'; Flag = '/D' }
+)
 
-# Codex：创建 Junction（通常无需管理员权限）
-cmd /c mklink /J "$CodexLink" "$DispatchSrc"
-
-# Antigravity：创建 SymbolicLink（需管理员权限或已开启 Windows 开发者模式）
-cmd /c mklink /D "$AgyLink" "$DispatchSrc"
+foreach ($spec in $Specs) {
+  $link = $spec.Link
+  $parent = Split-Path -Parent $link
+  if (-not (Test-Path -LiteralPath $parent)) {
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+  }
+  if (Test-Path -LiteralPath $link) {
+    $existing = Get-Item -LiteralPath $link
+    $target = ($existing.Target | Select-Object -First 1)
+    $resolvedTarget = if ($target) { (Resolve-Path -LiteralPath $target -ErrorAction SilentlyContinue).Path } else { $null }
+    if ($existing.LinkType -eq $spec.Type -and $resolvedTarget -and ($resolvedTarget.TrimEnd('\') -ieq $ExpectedSrc)) {
+      Write-Output "已正确链接，跳过: $link"
+      continue
+    }
+    throw "目标已存在且不匹配预期配置源或链接类型，已中止: $link (LinkType=$($existing.LinkType), Target=$target)"
+  }
+  cmd /c mklink $($spec.Flag) "$link" "$ExpectedSrc"
+  if ($LASTEXITCODE -ne 0) {
+    throw "创建 $($spec.Type) 失败（退出码 $LASTEXITCODE）: $link（SymbolicLink 需管理员权限或已开启 Windows 开发者模式）"
+  }
+}
 ```
 
 #### 从 Junction 安全迁移至 SymbolicLink（Antigravity）
 
-若 Antigravity 入口此前已按 `Junction` 创建，请按以下步骤安全迁移。**严禁**对联接点执行 `rmdir /s` 或 `Remove-Item -Recurse`，否则可能误删配置源目录内文件：
+若 Antigravity 入口此前已按 `Junction` 创建，请按以下步骤安全迁移。脚本会先校验新配置源并记录原联接目标，若重建符号链接失败则自动恢复原联接。**严禁**对联接点执行 `rmdir /s` 或 `Remove-Item -Recurse`，否则可能误删配置源目录内文件：
 
 ```powershell
 $RepoRoot    = '<path-to-ai-team>'
 $DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
 $AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
 
-# 1. 确认现有路径确为 Junction（避免误删真实目录）
-$item = Get-Item -LiteralPath $AgyLink
+# 1. 移除前先校验目标配置源完好
+if (-not (Test-Path -LiteralPath (Join-Path $DispatchSrc 'SKILL.md'))) { throw "配置源异常，已中止迁移: $DispatchSrc" }
+$ExpectedSrc = (Resolve-Path -LiteralPath $DispatchSrc).Path.TrimEnd('\')
+
+# 2. 确认现有路径确为 Junction 并记录原目标（避免误删真实目录或失败后无法恢复）
+$item = Get-Item -LiteralPath $AgyLink -ErrorAction Stop
 if ($item.LinkType -ne 'Junction') { throw "当前并非 Junction（LinkType=$($item.LinkType)），已中止迁移" }
+$OldTarget = ($item.Target | Select-Object -First 1)
+if (-not $OldTarget) { throw "无法读取原 Junction 目标，已中止迁移" }
 
-# 2. 仅移除联接点本身（不触碰配置源）
+# 3. 仅移除联接点本身（不触碰配置源）
 cmd /c rmdir "$AgyLink"
+if ($LASTEXITCODE -ne 0) { throw "移除旧 Junction 失败（退出码 $LASTEXITCODE），已中止迁移" }
 
-# 3. 确认配置源完好后重建为 SymbolicLink
-if (-not (Test-Path -LiteralPath (Join-Path $DispatchSrc 'SKILL.md'))) { throw "配置源异常，请立即检查" }
-cmd /c mklink /D "$AgyLink" "$DispatchSrc"
+# 4. 重建为 SymbolicLink；失败时自动恢复原 Junction
+cmd /c mklink /D "$AgyLink" "$ExpectedSrc"
+if ($LASTEXITCODE -ne 0) {
+  $createExit = $LASTEXITCODE
+  cmd /c mklink /J "$AgyLink" "$OldTarget"
+  if ($LASTEXITCODE -ne 0) {
+    throw "创建 SymbolicLink 失败（退出码 $createExit），且恢复原 Junction 失败，请手动执行: cmd /c mklink /J `"$AgyLink`" `"$OldTarget`""
+  }
+  throw "创建 SymbolicLink 失败（退出码 $createExit，需管理员权限或已开启 Windows 开发者模式）；已自动恢复原 Junction -> $OldTarget"
+}
 ```
 
 #### 安装后验证
