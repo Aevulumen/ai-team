@@ -30,15 +30,17 @@ ai-team/
 │   └── neon/
 │       └── SOUL.md                        # Neon 主控 Bot 的可复用 SOUL 模板
 └── skills/
-    └── ai-team/
-        ├── SKILL.md                       # 团队协作 Skill 统一入口（按需加载下述参考文档）
-        └── references/
-            ├── roles.md                   # 角色分工、模型基线与生命周期规则
-            ├── workflow.md                # L1–L4 动态分级工作流与事件驱动调度规范
-            ├── review.md                  # 审查绑定、有效性研判与两轮修复上限规则
-            ├── permissions.md             # 常规开发协调权限与高风险人工授权红线
-            ├── recovery.md                # 异常处理、状态不确定性边界与熔断机制
-            └── persistence.md             # 五层知识与状态持久化边界规范
+    ├── ai-team/
+    │   ├── SKILL.md                       # Neon Bot 专属团队协作规范入口（按需加载下述参考文档）
+    │   └── references/
+    │       ├── roles.md                   # 角色分工、模型基线与生命周期规则
+    │       ├── workflow.md                # L1–L4 动态分级工作流、事件调度与跨会话交付协议
+    │       ├── review.md                  # 审查绑定、有效性研判与两轮修复上限规则
+    │       ├── permissions.md             # 常规开发协调权限与高风险人工授权红线
+    │       ├── recovery.md                # 异常处理、状态不确定性边界与熔断机制
+    │       └── persistence.md             # 五层知识与状态持久化边界规范
+    └── ai-team-dispatch/
+        └── SKILL.md                       # 普通项目智能体调用 Neon 的跨项目统一入口
 ```
 
 ## 启用与同步方式（按需手动执行）
@@ -46,4 +48,5 @@ ai-team/
 本仓库仅作为团队配置的权威版本源，不会自动修改运行中的 Bot 或全局配置：
 
 - **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`。
-- **Neon Bot 专属 Skill**：按照 Orca Bot 规范，可将 `skills/ai-team/` 安装到目标 Bot 主目录下的 `skills/ai-team/`（而非全局 `.claude/skills` 或 `.agents/skills`），由 Orca 在新会话启动时自动为该 Bot 链接。
+- **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录），由 Orca 在新会话启动时自动为该 Bot 链接。
+- **跨项目全局调用入口（`ai-team-dispatch`）**：供普通项目聊天中的 Codex、Antigravity 等智能体调用 Neon，不复制 `ai-team` 的内部调度规则；安装时推荐以本仓库 `skills/ai-team-dispatch/` 作为唯一版本化配置源，按目标客户端的全局 Skill 目录建立只读引用/目录链接，避免多份规则副本独立维护。

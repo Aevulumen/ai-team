@@ -26,7 +26,7 @@ description: >-
 | 场景 | 参考文件 |
 | --- | --- |
 | 选择角色、确认模型/推理强度基线与能力状态 | `references/roles.md` |
-| 判定 L1–L4 任务分级、跨工作区派发与 Worker 复用策略 | `references/workflow.md` |
+| 判定 L1–L4 任务分级、跨工作区派发、Worker 复用与跨会话交付回传协议 | `references/workflow.md` |
 | 组织代码审查、判断问题有效性、控制复审轮次 | `references/review.md` |
 | 界定常规开发授权范围与高风险人工授权红线 | `references/permissions.md` |
 | 处理权限阻塞、失败语义区分、未知状态与异常熔断 | `references/recovery.md` |
