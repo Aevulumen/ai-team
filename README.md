@@ -15,11 +15,11 @@ Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchest
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调已验证；前端协同与合并后收尾待实测 |
+| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调与 `watch-pr` 事件唤醒已验证；前端协同与合并后收尾待实测 |
 | **Sol** | 按需 Worker | Codex / `gpt-6.2-sol` / 默认 `medium`（按复杂度调整） | 核心代码开发、复杂业务逻辑、单元测试、按审查与 CI 反馈修复缺陷 | 已验证 |
-| **GitHub Codex Code Review** | 外部 PR 技术审查 | 现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单设 Astra Worker） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查（实际额度以官方说明与实测为准） | 待接入 / 待验证 |
-| **Hydrogen** | 按需只读 Worker | Antigravity / `gemini-4-hydrogen` / `medium` | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补 | 已验证 |
-| **Ops** | 按需独立 Worker | Antigravity / `gemini-4-hydrogen` / `medium`（与 Hydrogen 审查独立会话；确定性检查优先 Actions/`gh`/Orca） | PR/CI 状态获取、CI 失败分析上报、全门禁核验（技术审查 + 工程审查 + CI + 分支保护 + 授权）与安全合并 | 方案定型 / 待实测验证 |
+| **GitHub Codex Code Review** | 外部 PR 技术审查 | 现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单设 Astra Worker） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查（实际额度以官方说明与实测为准） | 手动触发与有发现返回解析已实测；Clean Pass 样本与完整门禁待实测 |
+| **Hydrogen** | 按需只读 Worker | Antigravity / `gemini-4-hydrogen` / `medium` | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | 已验证 |
+| **Ops** | 按需独立 Worker | Antigravity / `gemini-4-hydrogen` / `medium`（与 Hydrogen 审查独立会话；确定性检查优先 Actions/`gh`/Orca） | PR/CI 状态获取、CI 失败分析上报、全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | 方案定型 / 待实测验证 |
 
 ## 目录结构
 
