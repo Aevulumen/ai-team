@@ -49,4 +49,102 @@ ai-team/
 
 - **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`。
 - **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录），由 Orca 在新会话启动时自动为该 Bot 链接。
-- **跨项目全局调用入口（`ai-team-dispatch`）**：供普通项目聊天中的 Codex、Antigravity 等智能体调用 Neon，不复制 `ai-team` 的内部调度规则；安装时推荐以本仓库 `skills/ai-team-dispatch/` 作为唯一版本化配置源，按目标客户端的全局 Skill 目录建立只读引用/目录链接，避免多份规则副本独立维护。
+- **跨项目全局调用入口（`ai-team-dispatch`）**：供普通项目聊天中的 Codex、Antigravity 等智能体调用 Neon，不复制 `ai-team` 的内部调度规则。仅安装 `ai-team-dispatch` 至全局，两个客户端共用本仓库 `skills/ai-team-dispatch/` 作为唯一版本化配置源，避免多份副本漂移；**CC Switch 原有 Skill 管理方式、目录及链接保持不变**，不将 `ai-team-dispatch` 拷贝进 CC Switch 目录。
+
+### Windows 环境下 `ai-team-dispatch` 安装与兼容性说明
+
+#### 实测兼容性结论（特定环境与版本）
+
+在 **Windows 10 22H2 + Orca 1.4.297 + Antigravity CLI 1.5.26** 环境下实测结果如下（仅代表该版本与环境下的实测行为，不作为所有 Antigravity 版本的普遍限制）：
+
+- **Codex**：使用目录联接（`Junction`）指向本仓库 `skills/ai-team-dispatch`，新会话可正常发现并加载。
+- **Antigravity**：使用 `Junction` 时，即使 `SKILL.md` 可正常读取且 SHA-256 与配置源一致，Antigravity 新会话仍无法发现该 Skill；更换为目录符号链接（`SymbolicLink`）后，新会话可正常发现并加载。
+
+基于上述实测结果，Windows 推荐采用**单一 Git 配置源 + 客户端差异化链接**：
+
+- **Codex**：`Junction`（`%USERPROFILE%\.codex\skills\ai-team-dispatch`）
+- **Antigravity**：`SymbolicLink`（`%USERPROFILE%\.gemini\config\skills\ai-team-dispatch`；创建目录符号链接可能需要**管理员权限**或已开启 **Windows 开发者模式**）
+
+#### PowerShell 安装命令
+
+先将 `$RepoRoot` 替换为本机 `ai-team` 仓库路径后执行（命令包含目标冲突检查，不覆盖已有文件）：
+
+```powershell
+$RepoRoot    = '<path-to-ai-team>'
+$DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
+$CodexLink   = Join-Path $env:USERPROFILE '.codex\skills\ai-team-dispatch'
+$AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
+
+if (-not (Test-Path -LiteralPath $DispatchSrc)) { throw "未找到配置源: $DispatchSrc" }
+if (Test-Path -LiteralPath $CodexLink) { throw "目标已存在，已中止: $CodexLink" }
+if (Test-Path -LiteralPath $AgyLink)   { throw "目标已存在，已中止: $AgyLink" }
+
+# Codex：创建 Junction（通常无需管理员权限）
+cmd /c mklink /J "$CodexLink" "$DispatchSrc"
+
+# Antigravity：创建 SymbolicLink（需管理员权限或已开启 Windows 开发者模式）
+cmd /c mklink /D "$AgyLink" "$DispatchSrc"
+```
+
+#### 从 Junction 安全迁移至 SymbolicLink（Antigravity）
+
+若 Antigravity 入口此前已按 `Junction` 创建，请按以下步骤安全迁移。**严禁**对联接点执行 `rmdir /s` 或 `Remove-Item -Recurse`，否则可能误删配置源目录内文件：
+
+```powershell
+$RepoRoot    = '<path-to-ai-team>'
+$DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
+$AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
+
+# 1. 确认现有路径确为 Junction（避免误删真实目录）
+$item = Get-Item -LiteralPath $AgyLink
+if ($item.LinkType -ne 'Junction') { throw "当前并非 Junction（LinkType=$($item.LinkType)），已中止迁移" }
+
+# 2. 仅移除联接点本身（不触碰配置源）
+cmd /c rmdir "$AgyLink"
+
+# 3. 确认配置源完好后重建为 SymbolicLink
+if (-not (Test-Path -LiteralPath (Join-Path $DispatchSrc 'SKILL.md'))) { throw "配置源异常，请立即检查" }
+cmd /c mklink /D "$AgyLink" "$DispatchSrc"
+```
+
+#### 安装后验证
+
+1. **核验链接类型、目标路径与 SHA-256 一致性**：
+
+```powershell
+$RepoRoot    = '<path-to-ai-team>'
+$DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
+$CodexLink   = Join-Path $env:USERPROFILE '.codex\skills\ai-team-dispatch'
+$AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
+
+# 预期：Codex 为 Junction，Antigravity 为 SymbolicLink，两者 Target 均指向 $DispatchSrc
+Get-Item -LiteralPath $CodexLink, $AgyLink | Select-Object FullName, LinkType, Target | Format-List
+
+# 预期：三处 SKILL.md 均可正常读取且 SHA-256 完全一致
+Get-FileHash -LiteralPath (Join-Path $DispatchSrc 'SKILL.md'), `
+  (Join-Path $CodexLink 'SKILL.md'), `
+  (Join-Path $AgyLink 'SKILL.md') -Algorithm SHA256 | Format-Table -AutoSize
+```
+
+2. **核验新会话实际 Skill 加载**：在普通业务项目中分别**新建** Codex 会话与 Antigravity 会话，确认可用技能列表直接包含 `ai-team-dispatch`（不依赖磁盘搜索），且不包含仅属于 Neon Bot 的完整 `ai-team`。
+
+#### 安全回滚（仅移除链接，不删除配置源）
+
+移除 Windows 目录 `Junction` 与目录 `SymbolicLink` 均使用 `cmd /c rmdir`（切勿使用 `rmdir /s` 或 `Remove-Item -Recurse`）：
+
+```powershell
+$RepoRoot    = '<path-to-ai-team>'
+$DispatchSrc = Join-Path $RepoRoot 'skills\ai-team-dispatch'
+$CodexLink   = Join-Path $env:USERPROFILE '.codex\skills\ai-team-dispatch'
+$AgyLink     = Join-Path $env:USERPROFILE '.gemini\config\skills\ai-team-dispatch'
+
+if ((Get-Item -LiteralPath $CodexLink -ErrorAction SilentlyContinue).LinkType -in @('Junction', 'SymbolicLink')) {
+  cmd /c rmdir "$CodexLink"
+}
+if ((Get-Item -LiteralPath $AgyLink -ErrorAction SilentlyContinue).LinkType -in @('Junction', 'SymbolicLink')) {
+  cmd /c rmdir "$AgyLink"
+}
+
+# 确认配置源与 CC Switch 目录均完好
+Test-Path -LiteralPath (Join-Path $DispatchSrc 'SKILL.md')
+```
