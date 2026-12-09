@@ -143,22 +143,25 @@ Neon 根据实际任务规模按需选择模式，不强制所有任务拆分多
 - **Worktree 执行边界**：优先使用 Orca 原生工作区管理机制（`orca worktree rm --worktree <explicit_selector>`，不传 `--force`）；严禁强制删除含未保存成果的 Worktree，不自动删除其他项目工作区、用户工作区或未经授权的分支；明确 **Worktree 清理、本地分支删除与远程分支删除授权相互独立、不得混淆**。因 `orca worktree rm --delete-branch` 仅依据 Orca 自身基线推断（如 recorded base、`origin/HEAD` 或 `HEAD`）判断合并，**执行 Worktree 清理时统一不传 `--delete-branch`（并在执行前核验当前 Orca CLI 与目标 Host 确实支持省略 `--delete-branch` 时默认保留本地分支，无法确认则立即停止自动清理并如实汇报）**，本地开发分支的删除一律在下述独立门禁全部实时核验通过后再单独执行。
 
 #### 本地开发分支安全清理（兼容 Fast-forward、Merge Commit、Squash Merge 与 Rebase Merge）
-- **Fast-forward 与 Merge Commit 分支**：原分支 Head 直接位于目标分支祖先链内，须先通过 `git merge-base --is-ancestor <branch> <target>` 等实时核验确认成果已合入实际目标主分支，且不存在未保存改动或其他依赖后，优先使用 `git branch -d <branch>`。**注意：`git branch -d` 可能依据分支 upstream 判断是否已合并，不得仅将该命令执行成功作为成果已合入实际交付目标分支的唯一证据。**
-- **Squash Merge 与 Rebase Merge 分支（受控 `git branch -D` 10 项门禁）**：因 Squash 与 Rebase Merge 均会重写 Commit SHA 导致原分支非目标祖先、`git branch -d` 会拒绝，仅在以下全部 10 项条件实时核验通过时，才允许受控使用 `git branch -D <branch>`；任一条件无法证明即保留分支，**严禁将 `-D` 泛化为默认删除命令或用于绕过其他保护**：
+- **Fast-forward 与 Merge Commit 分支**：原分支 Head 直接位于目标分支祖先链内，须先通过 `git merge-base --is-ancestor <branch> <target>` 等实时核验确认成果已合入实际目标主分支，且不存在未保存改动或其他依赖后，优先使用 `git branch -d <branch>`。**注意：`git branch -d` 可能依据分支 upstream 或当前 `HEAD` 判断是否已合并，不得仅将该命令执行成功作为成果已合入实际交付目标分支的唯一证据。**
+- **Squash Merge 与 Rebase Merge 分支（受控删除 10 项门禁与防竞态）**：因 Squash 与 Rebase Merge 均会重写 Commit SHA 导致原分支非目标祖先、`git branch -d` 通常会拒绝（且受 upstream/HEAD 影响不可单凭其判定），仅在以下全部 10 项条件实时核验通过时，才允许受控删除该分支（清理期须排除所有活跃写入者与 Worktree 检出；为消除末次核验与按分支名 `git branch -D` 之间的并发写入竞态，确认无 Worktree 检出与活跃写入后可优先使用带已核验旧 OID 的原子删除 `git update-ref -d refs/heads/<branch> <verified-sha>`，或在已排除并发写入前提下执行受控 `git branch -D <branch>`）；任一条件无法证明即保留分支，**严禁将 `-D` 泛化为默认删除命令或用于绕过其他保护**：
   1. 确认分支由团队为对应任务创建；
   2. 对应 PR 已实际 `MERGED`（或无 PR 场景已核验受控合并记录）；
   3. 实际 Merge Commit（或 Rebase 后的新目标提交链）已包含于正确目标分支；
-  4. 已通过严格内容核验确认全部交付成果可靠保存（Squash 比对 Merge Commit 与分支差异；Rebase Merge 须同时以 `git cherry <target> <branch>` 确认零 `+` 未合入提交且无额外未落地修改，详见 `references/git.md`）；
+  4. 已通过严格内容核验确认全部交付成果可靠保存（Squash 核验 Merge Commit 与分支差异及目标树状态；Rebase Merge 须核验目标分支实际提交记录与当前目标树保留交付效果，配合 `git cherry <target> <branch>` 确认零 `+` 未合入提交作为辅助校验，防止仅靠历史补丁等价忽略后续 revert）；
   5. 当前本地分支 SHA 与已核验交付 Head SHA 一致；
   6. 不存在未合入的新提交；
   7. 不存在其他 Worktree、开放 PR、活跃任务或其他依赖；
   8. 不是用户自建分支、主分支或保护分支；
   9. 具备明确有效的本地分支删除授权；
-  10. 删除前即时重新核验分支状态，排除已知并发写入。
+  10. 删除前即时重新核验分支状态并排除活跃写入，采用原子旧 OID 校验或无并发写入环境执行删除。
 
 #### 远程开发分支防竞态安全清理
 - **严禁仅凭 `ls-remote` 查询后直接裸跑 `git push origin --delete`**。
-- 删除前必须即时重新核验远程仓库身份、分支名称、PR `MERGED` 状态、成果已合入实际目标分支及无开放 PR/依赖；**`<expected-sha>` 必须严格绑定已客观核验确认合入或内容完整保存的交付分支 Head SHA（如对应已合并 PR 的 `headRefOid`），绝不得直接取用 PR 合并后远端新增未合入提交的最新 tip 作为 `<expected-sha>`**（若远端分支当前 SHA 与已核验交付 SHA 不一致或存在未合入新提交，必须立即保留分支并停止删除）。全部核验通过后，使用带明确预期 SHA 的 lease 删除（隔离临时仓库已实测验证 SHA 一致允许删除、不一致返回 `stale info` 拒绝）：
+- 删除前必须即时重新核验远程仓库身份、分支名称、交付落地证据及无开放 PR/依赖：
+  - **PR 交付场景**：核验 PR `MERGED` 状态、成果已合入实际目标分支，且 `<expected-sha>` 严格绑定已合并 PR 的 `headRefOid`；
+  - **非 PR 受控交付场景**：无 `PR MERGED` 记录时，须以目标分支实际合并/提交记录与当前目标树内容核验作为替代落地证据，且 `<expected-sha>` 严格绑定已核验交付的分支 Head SHA；
+  - 两种场景均**绝不得直接取用合并后远端新增未合入提交的最新 tip 作为 `<expected-sha>`**（若远端分支当前 SHA 与已核验交付 SHA 不一致或存在未合入新提交，必须立即保留分支并停止删除）。全部核验通过后，使用带明确预期 SHA 的 lease 删除（隔离临时仓库与真实远端均已实测验证）：
   `git push --force-with-lease=refs/heads/<branch>:<expected-sha> origin :refs/heads/<branch>`
 - **严格用途限定**：`--force-with-lease` 仅授权用于精确匹配已核验 SHA 后删除指定已合入开发分支，**绝不授权强制覆盖任何远程分支**；命令异常或拒绝时须先只读查询真实状态，严禁盲目重试或去掉 lease 校验。
 
