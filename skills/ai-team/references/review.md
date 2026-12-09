@@ -103,7 +103,7 @@ Ops 默认只读核验。在完整 GitHub PR 交付轨中，执行合并前必�
 5. GitHub 分支保护、Rulesets 及其他必要门禁满足（若目标仓库因套餐限制不支持服务端强制保护，则按 Ops 软门禁执行全部核验并在报告中如实标明“软门禁，非服务端强制保护”）；
 6. 存在明确且仍有效的合并授权（若用户在任务开始时已明确授权指定 PR 在全部门禁通过后自动合并且授权未失效，不再重复要求用户确认；若缺少授权或超出授权范围，必须立即停止并请求用户决策）。
 
-- **安全合并与多策略红线**：按项目约定与目标仓库实际允许的合并方式（实时核验 `allowMergeCommit` / `allowRebaseMerge` / `allowSquashMerge`，不擅自修改仓库合并设置），使用 `gh pr merge --match-head-commit <SHA> <--merge|--rebase|--squash>` 执行单次安全合并；**禁止使用 `--admin` 绕过保护规则**；严禁 CI 成功后绕过其他必要审查或门禁直接合并。
+- **安全合并与多策略红线**：按项目约定与目标仓库实际允许的合并方式（实时核验 `gh repo view --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed,deleteBranchOnMerge` 或 GitHub REST `allow_merge_commit` / `allow_rebase_merge` / `allow_squash_merge` / `delete_branch_on_merge`，不擅自修改仓库合并设置），使用 `gh pr merge --match-head-commit <SHA> <--merge|--rebase|--squash>` 执行单次安全合并；若目标仓库已开启 `deleteBranchOnMerge`（合并后 GitHub 自动删除同仓库源分支），须先核验该自动删除副作用是否在有效远程删分支授权与项目分支保留策略范围内——若会超出授权或绕过所需分支保留策略，必须立即停止合并并向用户汇报，不擅自修改仓库设置；**禁止使用 `--admin` 绕过保护规则**；严禁 CI 成功后绕过其他必要审查或门禁直接合并。
 - **`--match-head-commit` 的边界**：`gh pr merge --match-head-commit <SHA>` **仅原子校验合并瞬间的 Head SHA 防止竞态提交，不锁定 `baseRefOid` 或其他门禁，绝不能替代上述任何门禁**；因此合并命令执行前必须立即再次核验全部必要条件。
 - **变更即重验**：只要 `headRefOid`、`baseRefOid` 或任一必要门禁状态发生变化，必须重新核验全部受影响门禁。
 

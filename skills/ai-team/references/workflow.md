@@ -39,7 +39,7 @@
 4. 在**结束当前轮次前**，完成当前最新 `headRefOid` 尚未启动且已获授权的并行检查与审查触发/派发——使 **GitHub Actions CI**、**GitHub Codex Code Review**（默认由 Neon 在完整功能阶段及有效修复后按需 `@codex review`，避免每个阶段性 Commit 逐一触发；若仓库已开 Automatic Review，须先核验自动审查状态防重复请求）与 **Hydrogen 工程合理性审查**真正并行启动，随后执行**一次只读状态核验**（检查当前 `headRefOid`、CI 与审查状态）：若已有可直接处理的终态或明确发现项则继续推进（且不得将此次只读查询误报为事件唤醒），确认本轮应启动的并行动作均已就绪且暂无可立即推进项后，再结束当前轮次等待事件、Worker 回报或总时限内有限超时唤醒。
 5. `github.ci_finished` 或 Worker 回报唤醒原独立任务 Chat 后，**必须重新只读查询最新 PR、Review、行内评论、CI 与 `headRefOid`**；若存在尚未启动且已获授权的审查则补齐触发，若审查已启动但尚未完成，可在明确总等待边界内按需使用排除已终态 CI 事件的原生有限等待继续等待（禁止无限重注册或持续轮询）。
 6. 存在有效问题时由 Neon 调度对应成员修复、生成独立修复 Commit 并重新核验所有受影响的审查与 CI；CI 失败时由 Ops 分析失败日志上报 Neon 调度修复；可客观证伪的误报须经独立审查成员复核后按授权回复并解决线程；存在争议的问题提交用户决策。
-7. Ops 合并前由 Neon 按需登记当前 PR 专属的 `github.pr_merged` 定向监听；Ops 核验全部 6 项合并门禁均针对同一最新 `headRefOid` 与核验后的 `baseRefOid` 满足，确认目标仓库实际允许的合并方式与项目约定（保留完整阶段历史优先采用项目允许的 `--merge` / `--rebase`，否则按项目约定使用 `--squash`），且存在明确仍有效的合并授权（任务开始时已明确授权且有效的不重复打断确认；缺权或超范围须停止并请示）后，使用 `gh pr merge --match-head-commit <SHA> <--merge|--rebase|--squash>` 执行单次合并（严禁 `--admin`）并汇报 Neon。
+7. Ops 合并前由 Neon 按需登记当前 PR 专属的 `github.pr_merged` 定向监听；Ops 核验全部 6 项合并门禁均针对同一最新 `headRefOid` 与核验后的 `baseRefOid` 满足，并实时核验目标仓库允许的合并方式与 `deleteBranchOnMerge` 设置（`gh repo view --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed,deleteBranchOnMerge` 或对应 REST 字段；保留完整阶段历史优先采用项目允许的 `--merge` / `--rebase`，否则按项目约定使用 `--squash`；若仓库开启 `deleteBranchOnMerge` 将在合并后自动删除同仓库源分支且超出有效远程删分支授权或分支保留策略，立即停止合并并按项目政策上报，不擅自修改仓库设置），确认存在明确仍有效的合并授权（任务开始时已明确授权且有效的不重复打断确认；缺权或超范围须停止并请示）后，使用 `gh pr merge --match-head-commit <SHA> <--merge|--rebase|--squash>` 执行单次合并（严禁 `--admin`）并汇报 Neon。
 8. Neon 通过 Ops `worker_done` 或 `github.pr_merged` 自动恢复（幂等处理，见第六节），独立核验实际 Merge Commit 与远端状态后，按项目规范与用户明确授权依次执行本地主工作区同步、项目级受控部署与健康检查，以及正常任务收尾的资源安全清理（释放冗余运行资源/任务专属空闲终端、清理开发 Worktree 及按授权清理已合入的本地/远程开发分支）。
 9. Neon 向原始项目聊天回传最终交付报告。
 
@@ -143,7 +143,7 @@ Neon 根据实际任务规模按需选择模式，不强制所有任务拆分多
 - **Worktree 执行边界**：优先使用 Orca 原生工作区管理机制（`orca worktree rm --worktree <explicit_selector>`，不传 `--force`）；严禁强制删除含未保存成果的 Worktree，不自动删除其他项目工作区、用户工作区或未经授权的分支；明确 **Worktree 清理、本地分支删除与远程分支删除授权相互独立、不得混淆**。因 `orca worktree rm --delete-branch` 仅依据 Orca 自身基线推断（如 recorded base、`origin/HEAD` 或 `HEAD`）判断合并，**执行 Worktree 清理时统一不传 `--delete-branch`（并在执行前核验当前 Orca CLI 与目标 Host 确实支持省略 `--delete-branch` 时默认保留本地分支，无法确认则立即停止自动清理并如实汇报）**，本地开发分支的删除一律在下述独立门禁全部实时核验通过后再单独执行。
 
 #### 本地开发分支安全清理（兼容 Fast-forward、Merge Commit、Squash Merge 与 Rebase Merge）
-- **Fast-forward 与 Merge Commit 分支**：原分支 Head 直接位于目标分支祖先链内，须先通过 `git merge-base --is-ancestor <branch> <target>` 等实时核验确认成果已合入实际目标主分支，且不存在未保存改动或其他依赖后，优先使用 `git branch -d <branch>`。**注意：`git branch -d` 可能依据分支 upstream 或当前 `HEAD` 判断是否已合并，不得仅将该命令执行成功作为成果已合入实际交付目标分支的唯一证据。**
+- **Fast-forward 与 Merge Commit 分支**：原分支 Head 直接位于目标分支祖先链内，须先读取并锁定当前源分支 OID（`<verified-sha>`），确认其为直接分支引用（非符号引用）、无 Worktree 检出且排除并发写入后，通过 `git merge-base --is-ancestor <verified-sha> <target>` 核验该确切提交已合入实际目标主分支，且不存在未保存改动或其他依赖，再即时复核源分支 OID 未变化后执行非强制 `git branch -d <branch>`（或直接以 `git update-ref --no-deref -d refs/heads/<branch> <verified-sha>` 原子删除并清理残留 `branch.<name>` 配置）。**注意：`git branch -d` 可能依据分支 upstream 或当前 `HEAD` 判断是否已合并，不得仅将该命令执行成功作为成果已合入实际交付目标分支的唯一证据，亦不得在未绑定已核验源 OID 或存在并发写入窗口时盲目按分支名执行。**
 - **Squash Merge 与 Rebase Merge 分支（受控删除 10 项门禁与防竞态）**：因 Squash 与 Rebase Merge 均会重写 Commit SHA 导致原分支非目标祖先、`git branch -d` 通常会拒绝（且受 upstream/HEAD 影响不可单凭其判定），仅在以下全部 10 项条件实时核验通过时，才允许受控删除该分支（清理期须排除所有活跃写入者与 Worktree 检出；为消除末次核验与按分支名 `git branch -D` 之间的并发写入竞态，确认目标为直接分支引用而非符号引用、且无 Worktree 检出与活跃写入后，可优先使用带已核验旧 OID 且禁止解引用的原子删除 `git update-ref --no-deref -d refs/heads/<branch> <verified-sha>` 并在删除成功后清理残留的 `branch.<name>` 追踪配置段，或在已排除并发写入前提下执行受控 `git branch -D <branch>`）；任一条件无法证明即保留分支，**严禁将 `-D` 泛化为默认删除命令或用于绕过其他保护**：
   1. 确认分支由团队为对应任务创建；
   2. 对应 PR 已实际 `MERGED`（或无 PR 场景已核验受控合并记录）；
@@ -160,7 +160,7 @@ Neon 根据实际任务规模按需选择模式，不强制所有任务拆分多
 - **严禁仅凭 `ls-remote` 查询后直接裸跑 `git push origin --delete`**。
 - 删除前必须即时重新核验远程仓库身份、分支名称、交付落地证据及无开放 PR/依赖：
   - **PR 交付场景**：核验 PR `MERGED` 状态、成果已合入实际目标分支，且 `<expected-sha>` 严格绑定已合并 PR 的 `headRefOid`；
-  - **非 PR 受控交付场景**：无 `PR MERGED` 记录时，须先针对**确切远端目标分支**拉取至本次操作专属引用（如 `git fetch origin +refs/heads/<target>:refs/tmp/verify-<id>`，并在核验完毕后移除临时引用）确认拉取成功，再以该专属引用锁定的最新目标 SHA 核验实际合并/提交记录与当前远端目标树内容均已完整落地（**不得仅凭尚未推送的本地目标分支、可能陈旧的远端追踪引用或易被并发覆盖的共享 `FETCH_HEAD` 即删除远端开发分支**），且 `<expected-sha>` 严格绑定已核验交付的分支 Head SHA；
+  - **非 PR 受控交付场景**：无 `PR MERGED` 记录时，须先针对**确切远端目标分支**拉取至本次操作专属引用（如 `git fetch origin +refs/heads/<target>:refs/tmp/verify-<id>`，并在核验完毕后移除临时引用）确认拉取成功，再以该专属引用锁定的最新目标 SHA 核验实际合并/提交记录与当前远端目标树内容均已完整落地（**不得仅凭尚未推送的本地目标分支、可能陈旧的远端追踪引用或易被并发覆盖的共享 `FETCH_HEAD` 即删除远端开发分支**），且 `<expected-sha>` 严格绑定已核验交付的分支 Head SHA；**并须明确该机制的并发边界**：专属临时引用锁定的是核验瞬间的目标快照，而 `--force-with-lease` 仅保护远端源分支引用，若核验至删除窗口内目标分支发生 revert 或强推改写，远端源分支仍可能被删除——因此仅在可排除该窗口内破坏性目标分支写入（或由服务端保护/受控门禁保证目标分支不可改写）的前提下执行远端源分支删除；无法建立该保证时保留远端源分支；
   - 两种场景均**绝不得直接取用合并后远端新增未合入提交的最新 tip 作为 `<expected-sha>`**（若远端分支当前 SHA 与已核验交付 SHA 不一致或存在未合入新提交，必须立即保留分支并停止删除）。全部核验通过后，使用带明确预期 SHA 的 lease 删除（隔离临时仓库与真实远端均已实测验证）：
   `git push --force-with-lease=refs/heads/<branch>:<expected-sha> origin :refs/heads/<branch>`
 - **严格用途限定**：`--force-with-lease` 仅授权用于精确匹配已核验 SHA 后删除指定已合入开发分支，**绝不授权强制覆盖任何远程分支**；命令异常或拒绝时须先只读查询真实状态，严禁盲目重试或去掉 lease 校验。
