@@ -21,13 +21,11 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
 ### 2. Sol（主力代码开发）— 已验证
 
 - **运行形态**：按需启动的独立 Worker（支持经核验状态明确后的上下文复用）
-- **Agent**：Codex
-- **Model**：`gpt-6.2-sol`
-- **Effort**：默认 `medium`；遇到高复杂度算法、跨模块重构或疑难缺陷时，可由 Neon 按任务需要调高推理强度
+- **Agent / 默认模型**：Codex / `gpt-6.2-sol`（默认 `medium`，按复杂度调整）；角色与模型解耦，可按 `references/models.md` 在既有订阅池内选用 Antigravity `claude-sonnet-5-5`（常规开发）或 `claude-opus-5-5`（疑难攻坚）
 - **职责**：
   - 承担核心代码、复杂业务逻辑及主要功能实现
-  - 编写并执行必要的开发测试、回归验证及本地提交
-  - 根据技术审查（GitHub Codex Code Review）、工程审查（Hydrogen）及 Ops 提供的 CI 故障分析修复问题
+  - 编写并执行必要的开发测试、回归验证，并严格按 `references/git.md` 完成阶段性原子提交
+  - 根据技术审查（GitHub Codex Code Review 或无 PR 本地独立技术审查）、工程审查（Hydrogen）及 Ops 提供的 CI 故障分析修复问题并独立提交
   - 遵循项目规范、任务范围及最小必要实现原则，完成后向 Neon 汇报交付内容、Commit、测试结果与风险
 
 ### 3. GitHub Codex Code Review（技术审查）— 有发现与 Clean Pass 返回结构均已实测验证
@@ -48,9 +46,7 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
 ### 4. Hydrogen（工程合理性审查）— 已验证
 
 - **运行形态**：按需启动的只读审查 Worker（与 Ops 严格保持独立会话与上下文）
-- **Agent**：Antigravity
-- **Model**：`gemini-4-hydrogen`
-- **Effort**：`medium`
+- **Agent / 默认模型**：Antigravity / `gemini-4-hydrogen`（`medium`）；可按 `references/models.md` 额度与任务适配选用 `claude-sonnet-5-5` 承担只读工程审查，或在复杂架构/重大方案复核时按需选用 `claude-opus-5-5`
 - **职责**：
   - 以只读模式对目标提交执行独立工程合理性审查（允许不产生仓库文件变更的测试复核）
   - 重点审查：过度防御、过度实现、过度权限、冗杂设计、不必要的抽象与复杂度、易用性与可用性，以及是否符合最小必要实现原则
@@ -61,9 +57,7 @@ Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员�
 ### 5. Ops（CI 与合并管理）— 已实测验证
 
 - **运行形态**：按需启动的独立 Worker（与 Hydrogen 工程审查保持独立职责与上下文，不共用同一 Worker 会话；支持同任务内按需复用原 Ops Worker）
-- **Agent**：Antigravity
-- **Model**：`gemini-4-hydrogen`（复用现有模型，不引入 DeepSeek 或新供应商）
-- **Effort**：`medium`
+- **Agent / 默认模型**：Antigravity / `gemini-4-hydrogen`（`medium`；复用现有模型，暂保持默认，仅在 Gemini 组限流时按 `references/models.md` 受控降级，不引入 DeepSeek 或新供应商）
 - **职责**：
   - 默认只读核验：获取 GitHub PR、CI、审查与分支保护状态，监控构建、测试与检查结果
   - CI 失败时拉取并分析失败日志与根因（区分业务实现缺失、测试缺陷、环境故障与 CI 配置问题），明确拒绝合并并向 Neon 汇报最小修复建议

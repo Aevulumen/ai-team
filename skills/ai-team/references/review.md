@@ -36,12 +36,21 @@
 
 **触发与结果解析规范**：
 
-- 实际额度与速率限制以官方说明及账户实测为准，不固化未经确认的额度结论，也不假设免费或无限量；初期优先在 PR 就绪后按需通过 `@codex review` 触发。
+- 实际额度与速率限制以官方说明及账户实测为准，不固化未经确认的额度结论，也不假设免费或无限量；默认由 Neon 在完整功能阶段就绪及有效问题修复后的必要时机按需触发 `@codex review`，**避免每个阶段性 Commit 逐一触发独立审查**；若目标仓库已开启 Automatic Review，须先只读核验自动审查状态避免重复请求。
 - **交叉核验口径（涵盖有发现与 Clean Pass 两种已实测形态）**：
   - 先核验可信 Codex App 作者身份（如 `chatgpt-codex-connector[bot]`），并解析已实测发现的摘要评论机读元数据 `codex-review-state:v1` 中的 `status`、`commit_sha`、`has_any_findings`、`has_unresolved_findings` 字段；
   - **在技术审查门禁放行前，必须将其与可信 Codex App 在当前最新 `headRefOid` 下的 PR Review（`pulls/<n>/reviews`）、行内 Diff 评论（`pulls/<n>/comments`）及普通 Issue 评论（含 `codex-review-receipt:v1` 回执评论）交叉核验**，不得仅凭单一摘要评论判定放行；
   - **Clean Pass（零发现）实测规则**：已实测确认 Codex 零发现时可能**不存在 GitHub PR Review 对象**（`pulls/<n>/reviews` 与 `pulls/<n>/comments` 均为空），同时产出 `codex-review-state:v1`（`status="completed"`、`has_any_findings=false`、`has_unresolved_findings=false`、`commit_sha == headRefOid`）、`codex-review-receipt:v1` 普通回执评论（标明对应 Commit）及 PR `+1` Reaction。核验时**不要求必须存在 GitHub 原生 `APPROVED` Review**，但**严禁将单独点赞或无错误评论作为充分通过依据**，必须满足上述完整可信结构交叉一致。
 - **契约稳定性边界与矛盾处置**：`codex-review-state:v1` 与 `codex-review-receipt:v1` 仅为**已实测发现的返回结构**，不得假定其属于长期稳定的官方 API 契约。一旦出现元数据缺失、格式变更、解析失败、限流报错、`commit_sha` 与当前最新 `headRefOid` 不匹配，或**摘要元数据与当前 Head 的实际 Review / 评论证据相互矛盾**，一律保持待审/阻塞，严禁推定通过。
+
+### 1B. 无 PR 场景本地独立技术审查（适用于纯本地交付与非 PR 受控交付）
+
+在不采用 GitHub PR 流程的仓库中，不得强迫其他开发者改用 PR，亦不得因此放弃技术审查：
+
+- **审查提供方式（优先异构模型交叉审查，严禁开发者自审）**：
+  - **独立只读审查 Worker**：按 `references/models.md` 派发与开发者不同会话上下文（且优先异构模型家族，如 Sol 编码则由 Antigravity `claude-sonnet-5-5` / 复杂任务 `claude-opus-5-5` 审，Claude 编码则由 `gpt-6.2-sol` 审）的严格只读 Worker；
+  - **Codex 原生本地审查**：按需在只读边界内运行 `codex review`（支持 `--base <BRANCH>`、`--commit <SHA>`、`--uncommitted` 与自定义指令）辅助技术检视。
+- **版本绑定与证据要求**：与 PR 轨保持同等严格标准——输出必须绑定完整交付 Commit SHA（或经授权本地未提交字节快照 SHA-256），确认审查前后工作区零改动，不得以无报错退出码推定 `PASS`。
 
 ### 2. Hydrogen（工程合理性审查 — 已验证）
 
@@ -94,7 +103,7 @@ Ops 默认只读核验。在完整 GitHub PR 交付轨中，执行合并前必�
 5. GitHub 分支保护、Rulesets 及其他必要门禁满足（若目标仓库因套餐限制不支持服务端强制保护，则按 Ops 软门禁执行全部核验并在报告中如实标明“软门禁，非服务端强制保护”）；
 6. 存在明确且仍有效的合并授权（若用户在任务开始时已明确授权指定 PR 在全部门禁通过后自动合并且授权未失效，不再重复要求用户确认；若缺少授权或超出授权范围，必须立即停止并请求用户决策）。
 
-- **安全合并与红线**：允许使用 `gh pr merge --match-head-commit <SHA>` 执行安全合并；**禁止使用 `--admin` 绕过保护规则**；严禁 CI 成功后绕过其他必要审查或门禁直接合并。
+- **安全合并与多策略红线**：按项目约定与目标仓库实际允许的合并方式（实时核验 `allowMergeCommit` / `allowRebaseMerge` / `allowSquashMerge`，不擅自修改仓库合并设置），使用 `gh pr merge --match-head-commit <SHA> <--merge|--rebase|--squash>` 执行单次安全合并；**禁止使用 `--admin` 绕过保护规则**；严禁 CI 成功后绕过其他必要审查或门禁直接合并。
 - **`--match-head-commit` 的边界**：`gh pr merge --match-head-commit <SHA>` **仅原子校验合并瞬间的 Head SHA 防止竞态提交，不锁定 `baseRefOid` 或其他门禁，绝不能替代上述任何门禁**；因此合并命令执行前必须立即再次核验全部必要条件。
 - **变更即重验**：只要 `headRefOid`、`baseRefOid` 或任一必要门禁状态发生变化，必须重新核验全部受影响门禁。
 
