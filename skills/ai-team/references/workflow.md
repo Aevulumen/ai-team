@@ -160,7 +160,7 @@ Neon 根据实际任务规模按需选择模式，不强制所有任务拆分多
 - **严禁仅凭 `ls-remote` 查询后直接裸跑 `git push origin --delete`**。
 - 删除前必须即时重新核验远程仓库身份、分支名称、交付落地证据及无开放 PR/依赖：
   - **PR 交付场景**：核验 PR `MERGED` 状态、成果已合入实际目标分支，且 `<expected-sha>` 严格绑定已合并 PR 的 `headRefOid`；
-  - **非 PR 受控交付场景**：无 `PR MERGED` 记录时，须先针对**确切远端目标分支**执行 `git fetch origin refs/heads/<target>` 并确认拉取成功，再以本次拉取返回的最新 `FETCH_HEAD` SHA 核验实际合并/提交记录与当前远端目标树内容均已完整落地（**不得仅凭尚未推送的本地目标分支或可能陈旧的远端追踪引用即删除远端开发分支**），且 `<expected-sha>` 严格绑定已核验交付的分支 Head SHA；
+  - **非 PR 受控交付场景**：无 `PR MERGED` 记录时，须先针对**确切远端目标分支**拉取至本次操作专属引用（如 `git fetch origin +refs/heads/<target>:refs/tmp/verify-<id>`，并在核验完毕后移除临时引用）确认拉取成功，再以该专属引用锁定的最新目标 SHA 核验实际合并/提交记录与当前远端目标树内容均已完整落地（**不得仅凭尚未推送的本地目标分支、可能陈旧的远端追踪引用或易被并发覆盖的共享 `FETCH_HEAD` 即删除远端开发分支**），且 `<expected-sha>` 严格绑定已核验交付的分支 Head SHA；
   - 两种场景均**绝不得直接取用合并后远端新增未合入提交的最新 tip 作为 `<expected-sha>`**（若远端分支当前 SHA 与已核验交付 SHA 不一致或存在未合入新提交，必须立即保留分支并停止删除）。全部核验通过后，使用带明确预期 SHA 的 lease 删除（隔离临时仓库与真实远端均已实测验证）：
   `git push --force-with-lease=refs/heads/<branch>:<expected-sha> origin :refs/heads/<branch>`
 - **严格用途限定**：`--force-with-lease` 仅授权用于精确匹配已核验 SHA 后删除指定已合入开发分支，**绝不授权强制覆盖任何远程分支**；命令异常或拒绝时须先只读查询真实状态，严禁盲目重试或去掉 lease 校验。
