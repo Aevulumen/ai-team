@@ -1,6 +1,6 @@
 # 团队角色与能力基线
 
-Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员均按任务需要通过 Orca 原生 Orchestration 动态拉起，任务结算后允许自动释放，不要求常驻进程持续存活。团队不接入 DeepSeek，不单独创建 Astra Worker，不引入新的模型供应商、API 服务或额外付费订阅。
+Neon 为唯一持久化主控 Bot；其余开发、工程审查与运维成员均按任务需要通过 Orca 原生 Orchestration 动态拉起，正常完成且无需保留排障现场后允许自动释放（失败、中断或需保留诊断现场时服从 `references/workflow.md` 保留规则），不要求常驻进程持续存活。团队不接入 DeepSeek，不单独创建 Astra Worker，不引入新的模型供应商、API 服务或额外付费订阅。
 
 ## 角色定义
 

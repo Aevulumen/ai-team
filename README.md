@@ -51,7 +51,7 @@ AI Team 基础建设已完成 Phase 1–4 全链路验收。以下严格区分**
 
 - **团队基建与会话隔离**：五层知识与状态边界、Neon 新会话冷启动加载、规划与执行只读门禁、跨项目 `ai-team-dispatch` 原生路由与独立任务 Chat 隔离。
 - **前后端串行协同与审查闭环**：单分支单 Worktree 严格文件边界串行协同（Sol 核心代码/测试/部署规范 + Neon 实际前端 UI/UX 与集成测试）、GitHub Actions CI 失败与成功定向唤醒、Ops 故障日志分析与负向拦截、Sol 上下文复用修复、Codex 有发现与 Clean Pass（零发现）交叉核验及误报经 Hydrogen 独立复核处置、Hydrogen 独立只读审查、纯 Deadline 排除已终态 CI 重放的有限等待。
-- **安全合并与零 `Needs you` 自动收尾**：Ops 6 项全门禁核验（含软门禁明示）与 `--match-head-commit` 授权 Squash 合并、`github.pr_merged` 与 `worker_done` 双源乱序到达自动恢复与副作用防重、非破坏性 `fast-forward` 本地主工作区同步（含祖先前置核验与更新后精确 SHA 校验）、项目级 `DEPLOY.md` 受控本地演练部署（仅绑定本地回环、隔离数据文件、健康检查 + HTTP CRUD + 真实浏览器 UI 验收）及 7 条件 Worktree 原生安全清理（在已验证支持保留分支的本地 Orca Host 上不传 `--force` 与 `--delete-branch`，保留本地与远程分支）。
+- **安全合并与零 `Needs you` 自动收尾**：Ops 6 项全门禁核验（含软门禁明示）与 `--match-head-commit` 授权 Squash 合并、`github.pr_merged` 与 `worker_done` 双源乱序到达自动恢复与副作用防重、非破坏性 `fast-forward` 本地主工作区同步（含祖先前置核验与更新后精确 SHA 校验）、项目级 `DEPLOY.md` 受控本地演练部署（仅绑定本地回环、隔离数据文件、健康检查 + HTTP CRUD + 真实浏览器 UI 验收）及 7 条件 Worktree 原生安全清理（在已验证支持保留分支的本地 Orca Host 上不传 `--force` 与 `--delete-branch`，保留本地与远程分支）；隔离临时 Git 仓库下已实测验证 `git push --force-with-lease=refs/heads/<branch>:<expected-sha> origin :refs/heads/<branch>` 在 SHA 一致时删除、不一致时返回 `stale info` 拒绝。
 
 ### 尚未实测能力与已知限制
 
@@ -59,6 +59,8 @@ AI Team 基础建设已完成 Phase 1–4 全链路验收。以下严格区分**
 - **故障注入异常路径**：以下保护逻辑已由规范与命令参数约束，但尚未通过人工造障注入实测——合并瞬间并发提交触发 `--match-head-commit` 竞态拒绝、主工作区存在脏文件或分支分叉中止同步、部署健康检查失败触发受控回滚、清理 7 项条件不满足中止清理、以及 `worker_done` 先于 `github.pr_merged` 到达后手动移除冗余监听。
 - **跨环境与大规模并行**：多 Worktree 前后端真正并行开发与分支集成、测试/生产环境分层部署、数据库迁移审批及远程配对服务器（`--on`）调度尚未在真实业务项目演练。
 - **第三方外部审查契约边界**：第三方 GitHub App（如 `chatgpt-codex-connector[bot]`）的审查完成事件仍不可直接作为稳定唤醒源，须继续使用排除已终态 CI 的有限 `--once --by` 等待；`codex-review-state:v1` / `codex-review-receipt:v1` 非官方承诺永久稳定 API 契约，解析异常须保持待审阻塞。
+- **历史独立任务 Chat 自动关闭/归档（CLI 能力限制）**：当前版本 Orca CLI 仅支持列举、重开未关闭标签页与重命名，尚不支持关闭、归档、恢复已关闭会话或删除非 Home Bot Chat；“正常完成任务 Chat 保留 7 天后关闭/归档且不默认永久删除”作为未来 CLI 支持后的管理规范，目前历史 Chat 保留并由用户按需通过 Orca UI 管理（严禁使用定时唤醒、后台轮询、浏览器模拟点击或修改底层会话文件绕过；Home Chat 永久保护）。
+- **分支安全清理实测边界**：在常规任务收尾中通过 10 项 Squash 门禁受控执行 `git branch -D` 与针对真实 GitHub 远端执行 `--force-with-lease` 删除已纳入 v1.0.1 规范，在真实仓库实际执行前仍以隔离验证为限。
 - **Windows 子进程 PID 记录细节**：Windows 下通过启动器拉起本地服务进程时，父启动器进程与实际监听端口的子进程 PID 可能不同，项目级部署脚本应优先指向真实可执行文件或结合端口监听进程记录 `process.json`。
 
 ## 启用、跨电脑安装与日常使用
