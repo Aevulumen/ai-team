@@ -8,7 +8,7 @@
 2. **阶段测试门禁后自动提交**：每个适合独立提交的阶段完成后，先执行该阶段必要测试与工作区核验，确认全部通过后即自动生成对应 Git Commit，不将大型改动全部堆积到最后一次提交，也不要求用户手动逐次提交。
 3. **禁止机械拆分**：简单修改、极小修复或单一不可拆改动允许单次提交，不为了凑提交数量人为拆碎。
 4. **严格隔离脏区与敏感产物**：提交前核验 `git status` 与实际 diff，严禁提交用户无关修改、密钥/凭据、临时日志或构建缓存。
-5. **显式传递至实际开发 Worker**：Neon 派发开发或修复 Worker（如 Sol 或其他开发模型）时，必须在自包含 Spec 中写清阶段拆分计划、每阶段验收条件及本规范的 Commit Message 格式要求，不能只约束 Neon 自身。
+5. **显式传递至实际开发 Worker**：Neon 派发开发或修复 Worker（如 Venus、Vulcan 或其他开发模型）时，必须在自包含 Spec 中写清阶段拆分计划、每阶段验收条件及本规范的 Commit Message 格式要求，不能只约束 Neon 自身。
 6. **避免按每次阶段提交触发 PR 外部审查**：在完整 PR 交付轨中，阶段性提交用于保持历史清晰；外部技术审查（如 `@codex review`）默认由 Neon 在完整功能阶段就绪及有效问题修复后的必要时机触发，不逐个阶段提交重复触发；若目标仓库已开启 Automatic Review，须先只读核验自动审查状态避免重复请求。
 
 ## 二、Git Commit Message 权威规范
@@ -121,7 +121,7 @@ BREAKING CHANGE: 移除旧版接口，调用方需迁移至新版接口
 
 需要保留完整阶段性提交历史时，优先按目标项目规范与仓库实际允许的合并方式选用非 Squash 策略（**Merge Commit**、**Fast-forward** 或 **Rebase Merge**）。严禁擅自修改 GitHub 仓库的允许合并方式、Branch Protection 或 Rulesets。
 
-| 合并方式 | 适用场景 | 合并命令与 Ops 门禁适配 | 审查与 CI 版本绑定 | 本地 / 远程分支清理适配 |
+| 合并方式 | 适用场景 | 合并命令与 Atlas 门禁适配 | 审查与 CI 版本绑定 | 本地 / 远程分支清理适配 |
 | --- | --- | --- | --- | --- |
 | **Fast-forward** | 无 PR 受控本地合入或线性快进 | 仅本地受控 `git merge --ff-only`，先核验祖先与洁净度 | 绑定最终交付分支 Head SHA | 遵循 `workflow.md` 普通合并本地清理完整门禁（锁定源 OID、非符号引用、排除并发后核验祖先再 `git branch -d` 或 `--no-deref` 原子删 ref 并清配置）；非 PR 远端分支遵循 `workflow.md` 远端防竞态完整门禁 |
 | **Merge Commit** | 需保留完整阶段提交历史且仓库允许 Merge Commit | 全部 6 门禁不变，并核验仓库允许 Merge Commit（`gh repo view --json mergeCommitAllowed,deleteBranchOnMerge` 或 REST `allow_merge_commit`/`delete_branch_on_merge`）及项目约定；使用 `gh pr merge --match-head-commit <SHA> --merge` | 绑定 PR 最新 `headRefOid`（覆盖全部阶段提交） | 遵循 `workflow.md` 普通合并本地清理完整门禁（锁定源 OID、非符号引用、排除并发后核验祖先再 `git branch -d` 或 `--no-deref` 原子删 ref 并清配置）；远程分支遵循 `workflow.md` 远端防竞态完整门禁（隔离临时仓库已实测） |
