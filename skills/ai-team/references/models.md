@@ -8,13 +8,15 @@
 
 | 平台 / 额度组 | Orca Agent | Orca `--model` ID | 运行时支持的 `--effort` | 能力验证与边界状态 |
 | --- | --- | --- | --- | --- |
-| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-neon` | `low` / `medium` / `high` / `xhigh` | **已验证**（Neon 唯一持久化主控 Bot，保持 `high` 稳态） |
-| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-hydrogen` | `low` / `medium` / `high` / `xhigh` | `medium` 运行态（Hydrogen / Ops）**已验证**；`low` / `high` / `xhigh` 档位待进一步实测 |
-| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-sonnet-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减已在确认关闭额外付费的环境中**验证**；代码开发写操作及 `low`/`high` 档位待进一步实测 |
-| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-opus-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减（同等短任务消耗约为 Sonnet 5.5 的 2 倍）已在确认关闭额外付费的环境中**验证**；代码开发写操作、`low`/`high` 及复杂架构实测待进一步验证 |
-| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | `medium` 主力开发与审查**已验证**；`low` / `high` / `xhigh` / `max` 档位待进一步实测；`ultra` **暂不纳入默认调度** |
+| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-neon` | `low` / `medium` / `high` / `xhigh` | Neon 唯一持久化主控 Bot（`high` 稳态）**已验证**；作为 Venus 动态前端 Worker（`low` / `medium` / `high` / `xhigh`）的运行态与写操作**待实测** |
+| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-hydrogen` | `low` / `medium` / `high` / `xhigh` | `medium` 运行态（Themis / Atlas，历史实测主体为原 Hydrogen / Ops）**已验证**；`low` / `high` / `xhigh` 档位待进一步实测 |
+| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-sonnet-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减已在确认关闭额外付费的环境中**验证**；代码开发与前端写操作（Vulcan / Venus）及 `low`/`high` 档位待进一步实测 |
+| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-opus-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减（同等短任务消耗约为 Sonnet 5.5 的 2 倍）已在确认关闭额外付费的环境中**验证**；代码开发与前端写操作（Vulcan / Venus）、`low`/`high` 及复杂架构实测待进一步验证 |
+| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | `medium` 主力开发（Vulcan，历史实测主体为原 Sol）与审查**已验证**；Venus 前端分流写操作待实测；`low` / `high` / `xhigh` / `max` 档位待进一步实测；`ultra` **暂不纳入默认调度** |
 | **GitHub Codex Code Review** | 外部 PR 服务 | GitHub PR `@codex review` | — | **已验证**（独立 PR 审查额度；有发现与 Clean Pass 结构均已实测） |
 
+> **角色更名说明**：Vulcan（原 Sol）、Themis（原 Hydrogen）、Atlas（原 Ops）仅更改角色名，上表模型 ID 与 `--effort` 取值不变；表中“历史实测主体”指实测时使用的原角色名。Venus 为新增前端 Worker，沿用同一模型池与 Effort 边界。
+>
 > **关键传参区别**：`agy models` 返回拼接格式（如 `claude-sonnet-5-5-medium`），而 `orca orchestration worker-start --agent antigravity` 必须拆分传入基础模型 ID 与推理强度（如 `--model claude-sonnet-5-5 --effort medium`）。
 >
 > **跨机与跨账户授权边界**：单机或单账户下已完成 Claude 启用确认与探针验证，**绝不自动泛化为其他机器或账户自动获得启用授权**；任何新机器或新账户首次启用 Claude 模型前，仍须独立确认 Antigravity `Use AI Credits` 已关闭并获得用户明确授权。
@@ -36,16 +38,17 @@
 
 ### 3. 角色与模型解耦及推荐参考矩阵（非固定绑定）
 
-Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责；获得业务任务授权后，**其余动态 Worker 的模型与 Effort 由 Neon 根据具体子任务自主决定，不机械绑定角色默认值，亦无需为常规选型或强度调整逐次请示用户**。
+Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责（**不亲自编写前端业务代码**，前端实现由 Venus 承担）；获得业务任务授权后，**其余动态 Worker（Venus、Vulcan、Themis、Atlas）的模型与 Effort 由 Neon 根据具体子任务自主决定，不机械绑定角色默认值，亦无需为常规选型或强度调整逐次请示用户**。
 
 | 角色 / 能力 | 主选 / 常用模型 | 动态自主选型与替代范围 | 子任务 Effort 推荐参考 | 使用原则 |
 | --- | --- | --- | --- | --- |
-| **Neon（唯一协调者 / 前端）** | `gemini-4-neon` | 保持固定 | `high`（稳态） | 唯一持久化主控 Bot，优先保障必要协调与收尾能力 |
-| **核心代码开发与修复** | `gpt-6.2-sol`（核心开发主力，但非不可替代固定模型） | 可主动选用 `claude-sonnet-5-5` 承担常规开发；复杂架构/疑难攻坚可选用 `claude-opus-5-5` | 常规 `medium`，简单子任务 `low`，跨模块/复杂 `high`，高难推理 `xhigh`（Sol），极端必要受控 `max`（Sol）；Claude 严格不超过 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
+| **Neon（唯一协调者 / UI/UX 方案与验收把关）** | `gemini-4-neon` | 保持固定 | `high`（稳态） | 唯一持久化主控 Bot，优先保障必要协调与收尾能力；不直接编写前端业务代码 |
+| **Venus（前端开发 Worker）** | `gemini-4-neon`（默认主选，与 Neon 同模型但为独立会话上下文的动态 Worker） | 偏重复杂前端工程/状态逻辑或 Gemini 组额度吃紧时，可主动分流至 `claude-sonnet-5-5`（`low`–`high`，上限 `high`）或 `gpt-6.2-sol`（`low`–`xhigh`） | 常规 `medium`，极简样式微调 `low`，复杂 UI/交互 `high`，高难度前端攻坚 `xhigh`（仅限支持的模型）；Claude 严格不超过 `high` | 运行态与写操作**待实测**；按任务适配、上下文连续性与额度选型，不机械绑定单模型 |
+| **Vulcan（核心与后端开发、修复）** | `gpt-6.2-sol`（核心开发主力，但非不可替代固定模型） | 可主动选用 `claude-sonnet-5-5` 承担常规开发；复杂架构/疑难攻坚可选用 `claude-opus-5-5` | 常规 `medium`，简单子任务 `low`，跨模块/复杂 `high`，高难推理 `xhigh`（`gpt-6.2-sol`），极端必要受控 `max`（`gpt-6.2-sol`）；Claude 严格不超过 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
 | **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 仅在存在重大架构/安全/数据风险、审查结论争议或确有明确质量收益时按需增加第二技术审查视角；遇限流或不可用时可补充本地异构辅助审查（**不替代 `references/review.md` 中的 PR Codex 技术审查门禁**） | —（补充本地 Worker 时按审查复杂度选 `medium` / `high`） | 默认单个合适技术审查员；不为形式重复审查 |
-| **本地技术审查（无 PR 轨）** | 异构独立 Worker（`claude-sonnet-5-5` / `gpt-6.2-sol`）或本地 `codex -s read-only review` | 重大架构、安全、迁移或核心接口复核可选 `claude-opus-5-5` | 局部改动 `low` / `medium`，跨模块 `high`，重大架构/安全 `Opus (high)` 或 `Sol (xhigh)` | 坚持独立上下文与优先异构交叉审查；普通任务单审查员，按需增加第二视角 |
-| **工程合理性审查（Hydrogen）** | `gemini-4-hydrogen` / `claude-sonnet-5-5` | 可在确认关闭额外付费的环境中主动由 `claude-sonnet-5-5` 承担；高风险架构/安全复核可选 `claude-opus-5-5` | 极简局部 `low`，常规 `medium`，跨模块/多文件 `high`，重大架构/安全 `Opus (high)` 或 `Hydrogen (xhigh)` | 只读互补审查；与技术审查及 Ops 保持独立上下文 |
-| **Ops（CI 分析与合并门禁）** | 确定性 CLI 优先；需 Worker 时选 `gemini-4-hydrogen` 或 `claude-sonnet-5-5` | 适合的 CI 分析与常规门禁可主动分流至 `claude-sonnet-5-5` | 常规合并门禁核验 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建链故障按需 `high` | 确定性状态检查优先 `gh`/Actions/Orca CLI，不无故拉起高强度 Worker |
+| **本地技术审查（无 PR 轨）** | 异构独立 Worker（`claude-sonnet-5-5` / `gpt-6.2-sol`）或本地 `codex -s read-only review` | 重大架构、安全、迁移或核心接口复核可选 `claude-opus-5-5` | 局部改动 `low` / `medium`，跨模块 `high`，重大架构/安全 `claude-opus-5-5 (high)` 或 `gpt-6.2-sol (xhigh)` | 坚持独立上下文与优先异构交叉审查；普通任务单审查员，按需增加第二视角 |
+| **Themis（工程合理性审查）** | `gemini-4-hydrogen` / `claude-sonnet-5-5` | 可在确认关闭额外付费的环境中主动由 `claude-sonnet-5-5` 承担；高风险架构/安全复核可选 `claude-opus-5-5` | 极简局部 `low`，常规 `medium`，跨模块/多文件 `high`，重大架构/安全 `claude-opus-5-5 (high)` 或 `gemini-4-hydrogen (xhigh)` | 只读互补审查；与技术审查及 Atlas 保持独立上下文 |
+| **Atlas（CI 分析与合并门禁）** | 确定性 CLI 优先；需 Worker 时选 `gemini-4-hydrogen` 或 `claude-sonnet-5-5` | 适合的 CI 分析与常规门禁可主动分流至 `claude-sonnet-5-5` | 常规合并门禁核验 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建链故障按需 `high` | 确定性状态检查优先 `gh`/Actions/Orca CLI，不无故拉起高强度 Worker |
 
 ## 三、多因素模型选择与额度感知调度
 
