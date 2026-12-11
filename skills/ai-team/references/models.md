@@ -42,7 +42,7 @@ Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责；获
 | --- | --- | --- | --- | --- |
 | **Neon（唯一协调者 / 前端）** | `gemini-4-neon` | 保持固定 | `high`（稳态） | 唯一持久化主控 Bot，优先保障必要协调与收尾能力 |
 | **核心代码开发与修复** | `gpt-6.2-sol`（核心开发主力，但非不可替代固定模型） | 可主动选用 `claude-sonnet-5-5` 承担常规开发；复杂架构/疑难攻坚可选用 `claude-opus-5-5` | 常规 `medium`，简单子任务 `low`，跨模块/复杂 `high`，高难推理 `xhigh`（Sol），极端必要受控 `max`（Sol）；Claude 严格不超过 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
-| **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 仅在限流/不可用，或存在重大架构/安全/数据风险及结论争议时，按需补充独立异构审查视角 | —（补充本地 Worker 时按审查复杂度选 `medium` / `high`） | 默认单个合适技术审查员；不为形式重复审查 |
+| **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 仅在存在重大架构/安全/数据风险、审查结论争议或确有明确质量收益时按需增加第二技术审查视角；遇限流或不可用时可补充本地异构辅助审查（**不替代 `references/review.md` 中的 PR Codex 技术审查门禁**） | —（补充本地 Worker 时按审查复杂度选 `medium` / `high`） | 默认单个合适技术审查员；不为形式重复审查 |
 | **本地技术审查（无 PR 轨）** | 异构独立 Worker（`claude-sonnet-5-5` / `gpt-6.2-sol`）或本地 `codex -s read-only review` | 重大架构、安全、迁移或核心接口复核可选 `claude-opus-5-5` | 局部改动 `low` / `medium`，跨模块 `high`，重大架构/安全 `Opus (high)` 或 `Sol (xhigh)` | 坚持独立上下文与优先异构交叉审查；普通任务单审查员，按需增加第二视角 |
 | **工程合理性审查（Hydrogen）** | `gemini-4-hydrogen` / `claude-sonnet-5-5` | 可在确认关闭额外付费的环境中主动由 `claude-sonnet-5-5` 承担；高风险架构/安全复核可选 `claude-opus-5-5` | 极简局部 `low`，常规 `medium`，跨模块/多文件 `high`，重大架构/安全 `Opus (high)` 或 `Hydrogen (xhigh)` | 只读互补审查；与技术审查及 Ops 保持独立上下文 |
 | **Ops（CI 分析与合并门禁）** | 确定性 CLI 优先；需 Worker 时选 `gemini-4-hydrogen` 或 `claude-sonnet-5-5` | 适合的 CI 分析与常规门禁可主动分流至 `claude-sonnet-5-5` | 常规合并门禁核验 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建链故障按需 `high` | 确定性状态检查优先 `gh`/Actions/Orca CLI，不无故拉起高强度 Worker |

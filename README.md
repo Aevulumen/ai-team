@@ -16,8 +16,8 @@ Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchest
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
 | **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（稳态，以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、在授权业务任务内自主决策动态模型/Effort 与成员调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付、单分支前后端串行协同及合并后本地收尾闭环已实测验证；多 Worktree 并行协同与测试/生产环境部署待实测 |
-| **Sol / 开发 Worker** | 按需 Worker | 主力 Codex / `gpt-6.2-sol`（非不可替代固定模型）；按子任务动态选型 `gpt-6.2-sol`（`low`–`xhigh`、极端受控 `max`，禁 `ultra`）或 Antigravity `claude-sonnet-5-5` / `claude-opus-5-5`（`low`–`high`），见 `models.md` | 核心代码开发、复杂业务逻辑、单元测试、阶段性原子提交、按审查与 Ops CI 分析修复缺陷（同参数支持复用，换参数阶段边界新启交接） | `gpt-6.2-sol (medium)` 已验证；Claude 5.5 `medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high`/`xhigh`/`max` 档位待进一步实测 |
-| **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构独立 Worker 或本地 `codex -s read-only review`（默认单技术审查员，重大风险/争议才加第二视角） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass、本地 `codex -s read-only review` 已实测；无 PR 真实远端交付待实测 |
+| **Sol / 开发 Worker** | 按需 Worker | 主力 Codex / `gpt-6.2-sol`（非不可替代固定模型）；按子任务动态选型 `gpt-6.2-sol`（`low`–`xhigh`、极端受控 `max`，禁 `ultra`）或 Antigravity `claude-sonnet-5-5` / `claude-opus-5-5`（`low`–`high`），见 `models.md` | 核心代码开发、复杂业务逻辑、单元测试、阶段性原子提交、按审查与 Ops CI 分析修复缺陷（同参数支持复用，换参数阶段边界新启交接） | `gpt-6.2-sol`：`medium` 已验证，`low`/`high`/`xhigh`/`max` 档位待进一步实测（`ultra` 暂不纳入）；Claude 5.5：`medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high` 档位待进一步实测（不支持 `xhigh` 及以上） |
+| **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构独立 Worker 或本地 `codex -s read-only review`（默认单技术审查员，仅重大风险、结论争议或确有明确质量收益时加第二视角） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass、本地 `codex -s read-only review` 已实测；无 PR 真实远端交付待实测 |
 | **Hydrogen** | 按需只读 Worker | 动态选型 Antigravity `gemini-4-hydrogen`（`low`–`xhigh`）或 `claude-sonnet-5-5`（`low`–`high`）；重大架构/安全复核按需选 `claude-opus-5-5`（`medium`/`high`） | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证；其余 Effort 档位待进一步实测 |
 | **Ops** | 按需独立 Worker | 确定性检查优先 Actions/`gh`/Orca CLI；需 Worker 时动态选型 `gemini-4-hydrogen` 或 `claude-sonnet-5-5`（常规门禁 `low`/`medium`，复杂 CI 分析 `medium`/`high`；与 Hydrogen 独立会话） | PR/CI 状态获取、CI 失败日志分析上报、负向拦截、6 项全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | `gemini-4-hydrogen (medium)` 已实测验证；低/高档位与 Claude CI 分析待进一步实测 |
 
@@ -64,7 +64,7 @@ ai-team/
 - **故障注入异常路径**：以下保护逻辑已由规范与命令参数约束，但尚未通过人工造障注入实测——合并瞬间并发提交触发 `--match-head-commit` 竞态拒绝、主工作区存在脏文件或分支分叉中止同步、部署健康检查失败触发受控回滚、清理 7 项条件不满足中止清理、以及 `worker_done` 先于 `github.pr_merged` 到达后手动移除冗余监听。
 - **跨环境与大规模并行**：多 Worktree 前后端真正并行开发与分支集成、测试/生产环境分层部署、数据库迁移审批及远程配对服务器（`--on`）调度尚未在真实业务项目演练。
 - **第三方外部审查契约边界**：第三方 GitHub App（如 `chatgpt-codex-connector[bot]`）的审查完成事件仍不可直接作为稳定唤醒源，须继续使用排除已终态 CI 的有限 `--once --by` 等待；`codex-review-state:v1` / `codex-review-receipt:v1` 非官方承诺永久稳定 API 契约，解析异常须保持待审阻塞。
-- **历史独立任务 Chat 自动关闭/归档（CLI 能力限制）**：当前版本 Orca CLI 仅支持列举、重开未关闭标签页与重命名，尚不支持关闭、归档、恢复已关闭会话或删除非 Home Bot Chat；“正常完成任务 Chat 保留 7 天后关闭/归档且不默认永久删除”作为未来 CLI 支持后的管理规范，目前历史 Chat 保留并由用户按需通过 Orca UI 管理（严禁使用定时唤醒、后台轮询、浏览器模拟点击或修改底层会话文件绕过；Home Chat 永久保护）。
+- **历史独立任务 Chat 自动关闭/归档（CLI 能力限制）**：当前版本 Orca 平台自身可能自动关闭部分已完成或闲置任务会话，CLI 已支持列举（`orca bot chats --all`）、重命名及通过 `orca bot chats open` 带历史重开多数已关闭任务 Chat，但**尚不支持由 CLI 主动关闭、归档或删除非 Home Bot Chat**；“正常完成任务 Chat 保留 7 天后关闭/归档且不默认永久删除”作为未来 CLI 支持后的管理规范，目前由用户按需通过 Orca UI 管理（严禁使用定时唤醒、后台轮询、浏览器模拟点击或修改底层会话文件绕过；Home Chat 永久保护）。
 - **非 PR 交付轨与真实 Rebase/Merge PR 合并**：无 PR 受控交付（含本地独立技术审查）及真实 GitHub 仓库的 `--merge` / `--rebase` PR 合并规范已定型（Merge Commit 与 Rebase Merge 清理门禁已在隔离临时仓库完成正负向实测），真实业务仓库端到端实测待后续自然任务验证。
 - **Windows 子进程 PID 记录细节**：Windows 下通过启动器拉起本地服务进程时，父启动器进程与实际监听端口的子进程 PID 可能不同，项目级部署脚本应优先指向真实可执行文件或结合端口监听进程记录 `process.json`。
 
