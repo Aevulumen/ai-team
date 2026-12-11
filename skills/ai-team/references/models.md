@@ -1,49 +1,78 @@
-# 多模型资源池、角色解耦与额度调度规范
+# 多模型资源池、动态 Effort 调度与额度优化规范
 
-本规范将团队角色与具体模型选择解耦，在既有订阅额度内充分利用多模型能力，**不新增持久化角色，不引入新模型供应商、付费 API Key、额外付费额度或定时额度轮询服务**。
+本规范将团队角色与具体模型及思考强度（Effort）解耦，在既有订阅额度内由 Neon 按任务实际需要自主、动态地完成模型与强度选型，**不新增持久化角色，不引入新模型供应商、付费 API Key、额外付费额度或定时额度轮询服务**。
 
-## 一、可用模型资源池与参数映射
+## 一、可用模型资源池、参数边界与验证状态
 
-派发 Worker 前，实时可用模型列表以 `orca agent models --agent <agent> --json` 与 `agy models` 输出为准，绝不编造模型 ID。
+派发 Worker 前，实时可用模型及支持的 Effort 列表始终以当前运行环境 `orca agent models --agent <agent> --json` 与 `agy models` 实际输出为准，绝不编造模型 ID，**严禁向目标模型传入运行时不支持的 `--effort`**。
 
-| 平台 / 额度组 | Orca Agent | Orca `--model` ID | 支持的 `--effort` | 当前能力验证状态 |
+| 平台 / 额度组 | Orca Agent | Orca `--model` ID | 运行时支持的 `--effort` | 能力验证与边界状态 |
 | --- | --- | --- | --- | --- |
-| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-neon` | `low` / `medium` / `high` / `xhigh` | **已实测验证**（Neon 主控 Bot） |
-| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-hydrogen` | `low` / `medium` / `high` / `xhigh` | **已实测验证**（Hydrogen / Ops） |
-| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-sonnet-5-5` | `low` / `medium` / `high` | **Orca 实时发现已核验；Worker 运行态与组别扣减待确认关闭额外付费后实测** |
-| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-opus-5-5` | `low` / `medium` / `high` | **Orca 实时发现已核验；Worker 运行态与组别扣减待确认关闭额外付费后实测** |
-| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | **已实测验证**（Sol 主力开发与审查） |
-| **GitHub Codex Code Review** | 外部 PR 服务 | GitHub PR `@codex review` | — | **已实测验证**（独立 PR 审查额度） |
+| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-neon` | `low` / `medium` / `high` / `xhigh` | **已验证**（Neon 唯一持久化主控 Bot，保持 `high` 稳态） |
+| **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-hydrogen` | `low` / `medium` / `high` / `xhigh` | `medium` 运行态（Hydrogen / Ops）**已验证**；`low` / `high` / `xhigh` 档位待进一步实测 |
+| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-sonnet-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减已在确认关闭额外付费的环境中**验证**；代码开发写操作及 `low`/`high` 档位待进一步实测 |
+| **Antigravity · Claude and GPT 组** | `antigravity` | `claude-opus-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减（同等短任务消耗约为 Sonnet 5.5 的 2 倍）已在确认关闭额外付费的环境中**验证**；代码开发写操作、`low`/`high` 及复杂架构实测待进一步验证 |
+| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | `medium` 主力开发与审查**已验证**；`low` / `high` / `xhigh` / `max` 档位待进一步实测；`ultra` **暂不纳入默认调度** |
+| **GitHub Codex Code Review** | 外部 PR 服务 | GitHub PR `@codex review` | — | **已验证**（独立 PR 审查额度；有发现与 Clean Pass 结构均已实测） |
 
 > **关键传参区别**：`agy models` 返回拼接格式（如 `claude-sonnet-5-5-medium`），而 `orca orchestration worker-start --agent antigravity` 必须拆分传入基础模型 ID 与推理强度（如 `--model claude-sonnet-5-5 --effort medium`）。
+>
+> **跨机与跨账户授权边界**：单机或单账户下已完成 Claude 启用确认与探针验证，**绝不自动泛化为其他机器或账户自动获得启用授权**；任何新机器或新账户首次启用 Claude 模型前，仍须独立确认 Antigravity `Use AI Credits` 已关闭并获得用户明确授权。
 
-## 二、角色与模型解耦矩阵
+## 二、双独立评估维度与动态 Effort 选择原则
 
-| 角色 / 能力 | 默认首选 | 可选替代模型 | 使用原则 |
-| --- | --- | --- | --- |
-| **Neon（唯一协调者 / 前端）** | `gemini-4-neon` (`high`) | 保持固定 | 唯一持久化主控 Bot，优先保障其必要协调与收尾能力 |
-| **核心代码开发与修复** | `gpt-6.2-sol` (`medium` / `high`) | `claude-sonnet-5-5` (`medium` / `high`)；复杂疑难攻坚可选 `claude-opus-5-5` (`medium` / `high`) | `gpt-6.2-sol` 继续作为主要开发模型；常规开发或 Codex 受限时可由 Sonnet 5.5 承担 |
-| **本地技术审查（无 PR 轨）** | `claude-sonnet-5-5` (`medium`) 或本地 `codex review` | 复杂架构/核心接口复核可选 `claude-opus-5-5` (`medium` / `high`) | **坚持异构交叉审查**：开发者与技术审查员使用不同上下文，且优先不同模型家族 |
-| **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 遇限流或不可用时可补充本地异构技术审查 | 优先使用独立的 PR 审查用量 |
-| **工程合理性审查（Hydrogen）** | `gemini-4-hydrogen` (`medium`) | `claude-sonnet-5-5` (`medium`) | Gemini 组偏紧且 Claude 组充裕时，可由 Sonnet 5.5 承担只读工程审查 |
-| **复杂架构 / 重大方案复核** | Neon + 按需 `claude-opus-5-5` (`medium` / `high`) | `gpt-6.2-sol` (`high` / `xhigh`) | 仅高复杂度架构、疑难故障与重大方案复核调用 Opus 5.5 |
-| **Ops（CI 与合并门禁）** | `gemini-4-hydrogen` (`medium`) | 暂保持原模型（仅 Gemini 组限流时受控降级至 `claude-sonnet-5-5`） | 确定性检查优先 `gh`/Actions/Orca CLI |
+### 1. 两个独立评估维度（解耦整体流程与子任务强度）
+- **整体任务等级（L1–L4）**：决定工作流路径、参与角色、质量门禁与人工授权要求。
+- **单个 Worker 子任务复杂度**：决定该次派发实际使用的模型与 `--effort`。
+- **参考而不绑定**：L1–L4 与 Effort 的对应关系**仅作为推荐参考，不构成固定绑定**。即使整体任务为 L4，其内部简单配置修改、常规接口适配、只读日志查询等子任务也可以使用 `low` 或 `medium`；**但绝不得因局部子任务采用较低 Effort 而降低整体任务的安全、审查与验收门禁**。
 
-## 三、额度感知与软阈值调度策略
+### 2. Effort 分档原则
+- **`low`**：简单、明确、低风险子任务（如极简局部修改、确定性小范围复核、常规合并门禁核验等）。
+- **`medium`**：常规开发、标准缺陷修复、常规审查及一般 CI 故障分析。
+- **`high`**：复杂业务逻辑、跨模块开发、高难度审查及复杂多步骤构建/集成排障。
+- **`xhigh`**：复杂推理、疑难问题、核心架构设计与高风险技术攻坚。**不强制限定于 L4**，具有较高推理需求的 L3 子任务也可使用（仅限运行时支持 `xhigh` 的模型）。
+- **`max`**：极端复杂且确有必要的受控任务。**不强制要求先完成一次 `xhigh` 失败尝试**；若任务确有必要且 Neon 能给出合理判断依据，可直接受控派发，避免机械逐级试错（仅限运行时支持 `max` 的模型，不作为常规开发默认档）。
+- **`ultra`**：**暂不纳入默认团队调度**，实际行为与受控单任务编排隔离边界待专项验证。
 
-### 1. 按需只读查询（零轮询、不虚构）
-- **Antigravity 额度查询**：仅在**新派发 Worker 前**或遭遇限流时，按需执行一次 `agy usage --json`（只读、零 Token 消耗），读取 `Gemini Models`（`gemini-5h` / `gemini-weekly`）与 `Claude and GPT models`（`3p-5h` / `3p-weekly`）的 `remaining_fraction`。
-- **禁止后台定时轮询**：不建立定时任务或常驻进程周期刷新额度；若 `agy usage --json` 执行失败、超时或格式变化，保持默认配置并如实记录，**严禁虚构额度数据**。
-- **Codex 额度边界**：当前 `codex` CLI 无直接查询额度的子命令，默认保持既有策略，仅在收到真实限流报错时执行受控降级。
+### 3. 角色与模型解耦及推荐参考矩阵（非固定绑定）
 
-### 2. 软阈值分流（非强制停止线）
-取目标额度组 `5h` 与 `weekly` 两者中的较低剩余比例作为参考信号（**以下均为软引导阈值，不得作为强制停止线，允许在确有需要时用完已有订阅额度**）：
+Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责；获得业务任务授权后，**其余动态 Worker 的模型与 Effort 由 Neon 根据具体子任务自主决定，不机械绑定角色默认值，亦无需为常规选型或强度调整逐次请示用户**。
 
-- **> 25%**：正常按任务适配性调度首选模型。
-- **10% – 25%**：新派发常规开发或审查 Worker 时，优先考虑分流至另一余量更充足的模型组（例如 Gemini 组偏低而 Claude 组充裕时，将常规审查或开发分流至 `claude-sonnet-5-5`）。
-- **0% – 10%**：减少非必要低优先级任务，**但允许继续执行必要开发、审查及关键任务收尾**；优先保障 Neon 的必要协调与收尾，但不强制冻结固定比例额度。
-- **实际额度耗尽或触发真实限流**：受控切换至其他可用模型组继续推进，或保留完整任务现场与状态等待额度窗口刷新后恢复。
+| 角色 / 能力 | 主选 / 常用模型 | 动态自主选型与替代范围 | 子任务 Effort 推荐参考 | 使用原则 |
+| --- | --- | --- | --- | --- |
+| **Neon（唯一协调者 / 前端）** | `gemini-4-neon` | 保持固定 | `high`（稳态） | 唯一持久化主控 Bot，优先保障必要协调与收尾能力 |
+| **核心代码开发与修复** | `gpt-6.2-sol`（核心开发主力，但非不可替代固定模型） | 可主动选用 `claude-sonnet-5-5` 承担常规开发；复杂架构/疑难攻坚可选用 `claude-opus-5-5` | 常规 `medium`，简单子任务 `low`，跨模块/复杂 `high`，高难推理 `xhigh`（Sol），极端必要受控 `max`（Sol）；Claude 严格不超过 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
+| **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 仅在限流/不可用，或存在重大架构/安全/数据风险及结论争议时，按需补充独立异构审查视角 | —（补充本地 Worker 时按审查复杂度选 `medium` / `high`） | 默认单个合适技术审查员；不为形式重复审查 |
+| **本地技术审查（无 PR 轨）** | 异构独立 Worker（`claude-sonnet-5-5` / `gpt-6.2-sol`）或本地 `codex -s read-only review` | 重大架构、安全、迁移或核心接口复核可选 `claude-opus-5-5` | 局部改动 `low` / `medium`，跨模块 `high`，重大架构/安全 `Opus (high)` 或 `Sol (xhigh)` | 坚持独立上下文与优先异构交叉审查；普通任务单审查员，按需增加第二视角 |
+| **工程合理性审查（Hydrogen）** | `gemini-4-hydrogen` / `claude-sonnet-5-5` | 可在确认关闭额外付费的环境中主动由 `claude-sonnet-5-5` 承担；高风险架构/安全复核可选 `claude-opus-5-5` | 极简局部 `low`，常规 `medium`，跨模块/多文件 `high`，重大架构/安全 `Opus (high)` 或 `Hydrogen (xhigh)` | 只读互补审查；与技术审查及 Ops 保持独立上下文 |
+| **Ops（CI 分析与合并门禁）** | 确定性 CLI 优先；需 Worker 时选 `gemini-4-hydrogen` 或 `claude-sonnet-5-5` | 适合的 CI 分析与常规门禁可主动分流至 `claude-sonnet-5-5` | 常规合并门禁核验 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建链故障按需 `high` | 确定性状态检查优先 `gh`/Actions/Orca CLI，不无故拉起高强度 Worker |
 
-### 3. 防抖与零额外付费红线
-- **严禁中途折腾在运 Worker**：不得仅为了均衡各组额度而中断、停止或切换正在正常执行的 Worker。
-- **严禁触发额外付费**：仅使用现有订阅额度，**严禁开启 Antigravity `Use AI Credits` 额外付费、购买按量额度、配置付费第三方 API Key 或引入新订阅**；无法确认额外付费开关已关闭时，不擅自启用高风险新计费路径并如实告知用户。
+## 三、多因素模型选择与额度感知调度
+
+### 1. 五项综合决策因素
+Neon 选择动态 Worker 模型时，综合权衡以下五项因素：
+1. **任务能力适配**：编码、推理、只读审查或日志分析与模型优势的匹配度；
+2. **风险及质量要求**：是否涉及安全、权限、数据迁移或核心架构；
+3. **Worker 上下文连续性**：同一任务链路内优先保留既有有效上下文，减少无谓切换成本；
+4. **模型额度及重置周期**：参考各组当前剩余比例与窗口刷新时间；
+5. **实际运行能力及限流情况**：当前运行环境实时支持列表与是否出现限流报错。
+
+### 2. 按需只读查询（零轮询、不虚构）
+- **Antigravity 额度查询**：仅在**新派发 Worker 前**或遭遇限流时，按需执行一次 `agy usage --json`（只读、零 Token 消耗），读取 `Gemini Models`（`gemini-5h` / `gemini-weekly`）与 `Claude and GPT models`（`3p-5h` / `3p-weekly`）的 `remaining_fraction` 及重置时间。
+- **禁止后台定时轮询**：不建立定时任务或常驻进程周期刷新额度；若 `agy usage --json` 执行失败、超时或格式变化，保持稳健默认选型并如实记录，**严禁虚构额度数据**。
+- **Codex 额度边界**：当前 `codex` CLI **不支持**直接查询订阅额度，默认保持正常调度，仅在收到真实限流报错时执行受控切换或保留现场等待。
+
+### 3. 主动分流原则与软阈值引导（非强制停止线）
+- **主动分流而不必苦等阈值**：**不必等待某额度组低于 25% 才开始分流**；若多个模型均能胜任当前子任务，可主动选择额度相对充足且重置周期更优的资源组（如在 Gemini 组周余量明显偏紧而 Claude 组充裕时，主动由 `claude-sonnet-5-5` 承担常规开发、工程审查、本地技术审查或适合的 CI 分析）。
+- **禁止机械拉平百分比**：**不得仅为了让不同额度组的剩余百分比趋于一致而切换模型，亦不得假定不同额度池具有相同的绝对可用量**。
+- **25% / 10% 软引导阈值**（取目标组 `5h` 与 `weekly` 两者较低剩余比例参考；**均非强制停止线，允许在确有需要时用尽全部已有订阅额度**）：
+  - **> 25%**：综合五项因素正常调度，并可在胜任前提下主动向余量更充足的资源组分流。
+  - **10% – 25%**：优先考虑将可替代的新子任务分流至其他额度更充足的模型组，并收紧非必要的高强度档位。
+  - **0% – 10%**：减少非必要低优先级任务，**但允许继续执行必要开发、审查及关键任务收尾**；优先保障 Neon 的必要协调与收尾能力，但不强制保留固定额度比例。
+  - **实际额度耗尽或触发真实限流**：受控切换至其他可用模型组继续推进，或保留完整任务现场与状态等待额度窗口刷新后恢复。
+
+## 四、运行中任务调整、Worker 复用与红线
+
+- **严禁为均衡额度或调档无故中断在运 Worker**：正常执行中的 Worker 不得仅因额度平衡或 Effort 调整而被中断、停止或切换；但若发现越权操作、明确安全风险或任务现场异常，仍严格执行原有停止与现场保护规则（见 `references/recovery.md`）。
+- **阶段边界变更模型或 Effort 的实测语义**：实测确认当前 Orca `orchestration send` 不支持变更 `--model` 或 `--effort`；变更下一阶段的模型或思考强度前须先核验当前版本 Orca 实际支持的会话参数变更与复用语义，**在未验证原生支持前，严禁假定向原 Dispatch 发送 follow-up 会自动修改模型或 Effort**。确需切换模型或提升/调整 Effort 时，应在**阶段边界启动新参数 Worker**，并通过**任务摘要、实际 Commit、剩余工作及关键约束**完成清晰上下文交接。
+- **严禁触发额外付费**：仅使用现有订阅额度，**严禁开启 Antigravity `Use AI Credits` 额外付费、购买按量额度、配置付费第三方 API Key 或引入新订阅**；无法确认额外付费开关已关闭时，不得启用对应高风险计费路径并如实告知用户。
