@@ -29,7 +29,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
   - 前端开发，UI/UX 页面、组件、样式与交互实现
   - 前端测试与构建，按审查与 CI 故障分析修复前端缺陷，并严格按 `references/git.md` 完成阶段性原子提交
   - 遵循项目规范、任务范围及最小必要实现原则，在 Neon 指定的独立开发 Worktree 内工作，完成后向 Neon 汇报交付内容、Commit、测试结果与风险
-- **协同方式**：默认与 Vulcan 共用同一开发 Worktree 与任务分支并由 Neon 严格串行调度；大任务并行模式使用独立前端 Worktree 或子分支（见 `references/workflow.md`）；严禁触碰主分支、合并或部署。
+- **协同方式**：默认与 Vulcan 共用同一开发 Worktree 与任务分支并由 Neon 严格串行调度；大任务并行模式使用独立前端开发 Worktree（可绑定独立子分支，绝不与 Vulcan 共用同一 Worktree 并发写入，见 `references/workflow.md`）；严禁触碰主分支、合并或部署。
 - **验证状态（诚实边界）**：此前已验证的单分支前后端串行协同，是由 **Neon 兼任前端 + `gpt-6.2-sol (medium)`** 实测完成的，**并非 Venus 拆分后的形态**；`Venus`（`gemini-4-neon`）动态 Worker 写操作运行态、各 Effort 档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同均**待实测**，完成实测前严禁宣称已验证。
 
 ### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；动态 Effort 高低档位与 Claude 写代码运行态待进一步实测

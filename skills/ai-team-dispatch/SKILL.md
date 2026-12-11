@@ -15,7 +15,7 @@ description: >-
 - **`ai-team`**：Neon Bot 专属团队管理 Skill，负责 L1–L4 任务分级、Worker 调度、代码审查研判与验收。
 - **`ai-team-dispatch`（本 Skill）**：普通项目智能体调用 Neon 的轻量入口，**不复制** `ai-team` 的完整角色、工作流或审查细则。
 - **唯一协调者**：Neon 始终是团队唯一协调者；调用方仅负责收集并传递用户需求、项目上下文、授权边界，以及向用户如实转达 Neon 的进展、阻塞与最终交付结果。
-- **团队内部分工由 Neon 负责**：Neon 不亲自编写前端业务代码，前端改动由其按需派发动态前端 Worker Venus、核心/后端改动派发 Vulcan，审查与 CI/合并门禁分别由 Themis 与 Atlas 承担；调用方无需也不得绕过 Neon 直接指派这些 Worker。
+- **团队内部分工由 Neon 负责**：Neon 不亲自编写前端业务代码，前端改动由其按需派发动态前端 Worker Venus、核心/后端改动派发 Vulcan，工程合理性审查由 Themis 承担、技术审查由 GitHub Codex Code Review 或无 PR 本地独立技术审查承担、CI 分析与合并门禁由 Atlas 承担；调用方无需也不得绕过 Neon 直接指派这些 Worker。
 - **严禁重复执行**：任务交由 Neon 后，调用方不得就同一开发任务自行编码、自行启动冲突的开发 Worker 或与 Neon 并发修改同一工作区。
 
 ## 二、触发条件与非触发边界

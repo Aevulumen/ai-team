@@ -30,7 +30,7 @@
 4. **前后端组合（`frontend` + `develop`）的协同与 Worktree 边界**：
    - 所有前端业务代码改动均默认派发 Venus 在独立开发 Worktree 执行，Neon 仅负责规划、UI/UX 方案评审、调度与视觉/功能验收把关。
    - **默认模式（单分支串行）**：Venus 与 Vulcan 共用同一独立开发 Worktree 与本地任务分支，由 Neon 提前明确文件/模块与接口契约边界并严格串行调度，严禁并发写入同一 Worktree、严禁触碰主分支。
-   - **并行模式（大任务隔离）**：为 Venus 与 Vulcan 创建独立的前端与后端 Worktree 或子分支，锁定共享文件唯一修改权与 API 契约，各自独立提交后由 Neon 调度集成、联调与统一交付。
+   - **并行模式（大任务隔离）**：为 Venus 与 Vulcan 各自创建独立的前端与后端开发 Worktree（可分别绑定独立子分支，绝不共用同一 Worktree 并发写入），锁定共享文件唯一修改权与 API 契约，各自独立提交后由 Neon 调度集成、联调与统一交付。
    - **验证状态**：历史已验证的单分支串行协同由 Neon 兼任前端 + `gpt-6.2-sol (medium)` 实测完成；`Venus`（`gemini-4-neon`）动态 Worker 写操作运行态及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同待实测。
 
 ## 三、本地直办与唤醒 Neon 的分流界线
