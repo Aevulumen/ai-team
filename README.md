@@ -15,11 +15,11 @@ Neon 为唯一持久化主控 Bot，其他成员按需通过 Orca 原生 Orchest
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、任务调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付、单分支前后端串行协同及合并后本地收尾闭环已实测验证；多 Worktree 并行协同与测试/生产环境部署待实测 |
-| **Sol / 开发 Worker** | 按需 Worker | 默认 Codex / `gpt-6.2-sol` / `medium`（角色与模型解耦，可选 Antigravity `claude-sonnet-5-5` / `claude-opus-5-5`，见 `models.md`） | 核心代码开发、复杂业务逻辑、单元测试、阶段性原子提交、按审查与 Ops CI 分析修复缺陷（支持上下文复用） | `gpt-6.2-sol` 已验证；Claude 模型已由 Orca 发现，运行态待确认关闭额外付费后实测 |
-| **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构 Claude Worker 或本地 `codex review` | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass 已实测；无 PR 本地技术审查规范已定型 |
-| **Hydrogen** | 按需只读 Worker | 默认 Antigravity / `gemini-4-hydrogen` / `medium`（可选 `claude-sonnet-5-5`，见 `models.md`） | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | `gemini-4-hydrogen` 已验证；Claude 替代待运行态实测 |
-| **Ops** | 按需独立 Worker | Antigravity / `gemini-4-hydrogen` / `medium`（与 Hydrogen 审查独立会话；确定性检查优先 Actions/`gh`/Orca） | PR/CI 状态获取、CI 失败日志分析上报、负向拦截、6 项全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | 已实测验证 |
+| **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（稳态，以实际模型目录为准） / `high` | 唯一项目协调者、需求规划（规划与执行分离）、架构设计、前端开发及 UI/UX 实现、在授权业务任务内自主决策动态模型/Effort 与成员调度、审查决策、最终验收、合并后按授权更新本地/部署/清理、知识维护 | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付、单分支前后端串行协同及合并后本地收尾闭环已实测验证；多 Worktree 并行协同与测试/生产环境部署待实测 |
+| **Sol / 开发 Worker** | 按需 Worker | 主力 Codex / `gpt-6.2-sol`（非不可替代固定模型）；按子任务动态选型 `gpt-6.2-sol`（`low`–`xhigh`、极端受控 `max`，禁 `ultra`）或 Antigravity `claude-sonnet-5-5` / `claude-opus-5-5`（`low`–`high`），见 `models.md` | 核心代码开发、复杂业务逻辑、单元测试、阶段性原子提交、按审查与 Ops CI 分析修复缺陷（同参数支持复用，换参数阶段边界新启交接） | `gpt-6.2-sol (medium)` 已验证；Claude 5.5 `medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high`/`xhigh`/`max` 档位待进一步实测 |
+| **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构独立 Worker 或本地 `codex -s read-only review`（默认单技术审查员，重大风险/争议才加第二视角） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass、本地 `codex -s read-only review` 已实测；无 PR 真实远端交付待实测 |
+| **Hydrogen** | 按需只读 Worker | 动态选型 Antigravity `gemini-4-hydrogen`（`low`–`xhigh`）或 `claude-sonnet-5-5`（`low`–`high`）；重大架构/安全复核按需选 `claude-opus-5-5`（`medium`/`high`） | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证；其余 Effort 档位待进一步实测 |
+| **Ops** | 按需独立 Worker | 确定性检查优先 Actions/`gh`/Orca CLI；需 Worker 时动态选型 `gemini-4-hydrogen` 或 `claude-sonnet-5-5`（常规门禁 `low`/`medium`，复杂 CI 分析 `medium`/`high`；与 Hydrogen 独立会话） | PR/CI 状态获取、CI 失败日志分析上报、负向拦截、6 项全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | `gemini-4-hydrogen (medium)` 已实测验证；低/高档位与 Claude CI 分析待进一步实测 |
 
 ## 目录结构
 
@@ -34,11 +34,11 @@ ai-team/
     │   ├── SKILL.md                       # Neon Bot 专属团队协作规范入口（按需加载下述参考文档）
     │   └── references/
     │       ├── roles.md                   # 角色分工、默认基线与能力验证状态
-    │       ├── models.md                  # 角色与模型解耦、Antigravity/Codex 资源池与软阈值额度调度
+    │       ├── models.md                  # 角色-模型-Effort 解耦、双维度动态调度、多因素分流与阶段交接
     │       ├── capabilities.md            # 10 项独立能力目录、组合防外溢边界与本地直办分流
     │       ├── git.md                     # 阶段性原子提交、完整 Commit Message 规范与四类合并策略适配
-    │       ├── workflow.md                # 规划门禁、L1–L4、三种交付模式、外部有限等待与收尾清理
-    │       ├── review.md                  # PR/无 PR 技术与工程互补审查、反推定通过、合并门禁与复审上限
+    │       ├── workflow.md                # 规划门禁、L1–L4、三种交付模式、运行中调整与收尾清理
+    │       ├── review.md                  # PR/无 PR 互补审查、动态审查强度、反推定通过与合并全门禁
     │       ├── permissions.md             # 规划只读门禁、三类清理授权、单能力硬锁与零额外付费红线
     │       ├── recovery.md                # 异常处理、未知状态边界、限流降级、双源防重与熔断机制
     │       └── persistence.md             # 五层知识与状态持久化边界规范
@@ -46,24 +46,25 @@ ai-team/
         └── SKILL.md                       # 普通项目智能体调用 Neon 的跨项目统一入口
 ```
 
-## 能力验证状态与已知限制（Phase 1–4 归档基线）
+## 能力验证状态与已知限制（当前能力验证基线）
 
-AI Team 基础建设已完成 Phase 1–4 全链路验收。以下严格区分**已实测验证能力**与**尚未实测能力及已知限制**，后续接入正式业务项目时须按实测边界审慎启用：
+以下严格区分**已实测验证能力**与**尚未实测能力、待进一步验证项及当前 CLI 限制**，后续接入正式业务项目时须按实测边界审慎启用：
 
 ### 已实测验证能力
 
-- **团队基建与会话隔离**：五层知识与状态边界、Neon 新会话冷启动加载、规划与执行只读门禁、跨项目 `ai-team-dispatch` 原生路由与独立任务 Chat 隔离。
-- **前后端串行协同与审查闭环**：单分支单 Worktree 严格文件边界串行协同（Sol 核心代码/测试/部署规范 + Neon 实际前端 UI/UX 与集成测试）、GitHub Actions CI 失败与成功定向唤醒、Ops 故障日志分析与负向拦截、Sol 上下文复用修复、Codex 有发现与 Clean Pass（零发现）交叉核验及误报经 Hydrogen 独立复核处置、Hydrogen 独立只读审查、纯 Deadline 排除已终态 CI 重放的有限等待。
+- **团队基建与会话隔离**：五层知识与状态边界、Neon 新会话冷启动加载、规划与执行只读门禁、跨项目 `ai-team-dispatch` 原生路由、独立任务 Chat 隔离、单能力 `git-commit` 仅生成信息防外溢实测，以及 Orca `orchestration send` 不含 `--model`/`--effort` 参数的阶段交接语义核验。
+- **前后端串行协同与审查闭环**：单分支单 Worktree 严格文件边界串行协同（Sol `medium` 核心代码/测试/部署规范 + Neon 实际前端 UI/UX 与集成测试）、GitHub Actions CI 失败与成功定向唤醒、Ops 故障日志分析与负向拦截、Sol 上下文复用修复、Codex PR 有发现与 Clean Pass（零发现）交叉核验及误报经 Hydrogen 独立复核处置、本地 `codex -s read-only review` 严格只读审查、Hydrogen `medium` 独立只读审查、纯 Deadline 排除已终态 CI 重放的有限等待。
+- **Claude 5.5 最小只读探针与额度组核验（限已独立确认关闭额外付费的环境）**：在人工确认 Antigravity `Use AI Credits` 关闭的单机环境中，已完成 `claude-sonnet-5-5` 与 `claude-opus-5-5`（`medium`）最小只读审查探针（均 `PASS`、工作区洁净、正常释放）并实证独立扣减 `Claude and GPT models`（`3p-5h` / `3p-weekly`）额度组（同等短任务 Opus 消耗约为 Sonnet 的 2 倍）；**单机启用授权绝不自动泛化至其他机器或账户**。
 - **安全合并与零 `Needs you` 自动收尾**：Ops 6 项全门禁核验（含软门禁明示）与 `--match-head-commit` 授权 Squash 合并、`github.pr_merged` 与 `worker_done` 双源乱序到达自动恢复与副作用防重、非破坏性 `fast-forward` 本地主工作区同步（含祖先前置核验与更新后精确 SHA 校验）、项目级 `DEPLOY.md` 受控本地演练部署（仅绑定本地回环、隔离数据文件、健康检查 + HTTP CRUD + 真实浏览器 UI 验收）、7 条件 Worktree 原生安全清理（支持保留分支的本地 Orca Host 不传 `--force` 与 `--delete-branch`）、**真实仓库 10 门禁 Squash 本地分支受控 `git branch -D` 与真实远端 `--force-with-lease` 防竞态精确删除**，以及**隔离临时仓库下 Merge Commit（`git branch -d`）与 Rebase Merge（SHA 重写、`git cherry` 正负向拦截与受控 `git branch -D`）实测验证**。
 
-### 尚未实测能力与已知限制
+### 尚未实测能力、待进一步验证项与当前 CLI 限制
 
+- **动态 Effort 多档位与 Claude 写代码运行态**：除已实测的 `medium` 档位（及 Neon `high`）外，`low` / `high` / `xhigh` / `max` 的实际运行效果、Claude 5.5 承担代码开发写操作与复杂架构攻坚的端到端表现均待进一步实测；Codex `ultra` 暂不纳入默认调度；单机/新账户启用 Claude 前仍须人工独立确认 `Use AI Credits` 关闭（当前 CLI 不支持程序化核验该开关），且当前 `codex` CLI 尚不支持直接查询订阅额度。
 - **服务端强制分支保护 / Rulesets**：尚未在启用 GitHub 服务端强制保护与 Required Status Checks 的仓库上实测硬门禁拦截；在受套餐限制的仓库中仍以 Ops 6 项软门禁把关并如实标注。
 - **故障注入异常路径**：以下保护逻辑已由规范与命令参数约束，但尚未通过人工造障注入实测——合并瞬间并发提交触发 `--match-head-commit` 竞态拒绝、主工作区存在脏文件或分支分叉中止同步、部署健康检查失败触发受控回滚、清理 7 项条件不满足中止清理、以及 `worker_done` 先于 `github.pr_merged` 到达后手动移除冗余监听。
 - **跨环境与大规模并行**：多 Worktree 前后端真正并行开发与分支集成、测试/生产环境分层部署、数据库迁移审批及远程配对服务器（`--on`）调度尚未在真实业务项目演练。
 - **第三方外部审查契约边界**：第三方 GitHub App（如 `chatgpt-codex-connector[bot]`）的审查完成事件仍不可直接作为稳定唤醒源，须继续使用排除已终态 CI 的有限 `--once --by` 等待；`codex-review-state:v1` / `codex-review-receipt:v1` 非官方承诺永久稳定 API 契约，解析异常须保持待审阻塞。
 - **历史独立任务 Chat 自动关闭/归档（CLI 能力限制）**：当前版本 Orca CLI 仅支持列举、重开未关闭标签页与重命名，尚不支持关闭、归档、恢复已关闭会话或删除非 Home Bot Chat；“正常完成任务 Chat 保留 7 天后关闭/归档且不默认永久删除”作为未来 CLI 支持后的管理规范，目前历史 Chat 保留并由用户按需通过 Orca UI 管理（严禁使用定时唤醒、后台轮询、浏览器模拟点击或修改底层会话文件绕过；Home Chat 永久保护）。
-- **Claude Worker 运行态与额度组实测（待确认额外付费关闭）**：Orca 已实时发现 Antigravity 下的 `claude-sonnet-5-5` 与 `claude-opus-5-5`，且 `agy usage --json` 原生返回 `Gemini Models` 与 `Claude and GPT models` 两个独立额度组；因 CLI 与本地配置均不暴露 `Use AI Credits` 额外付费开关，实际 Worker 启动、输出与 `3p-*` 组扣减探针须在人工确认关闭额外付费后再执行实测。
 - **非 PR 交付轨与真实 Rebase/Merge PR 合并**：无 PR 受控交付（含本地独立技术审查）及真实 GitHub 仓库的 `--merge` / `--rebase` PR 合并规范已定型（Merge Commit 与 Rebase Merge 清理门禁已在隔离临时仓库完成正负向实测），真实业务仓库端到端实测待后续自然任务验证。
 - **Windows 子进程 PID 记录细节**：Windows 下通过启动器拉起本地服务进程时，父启动器进程与实际监听端口的子进程 PID 可能不同，项目级部署脚本应优先指向真实可执行文件或结合端口监听进程记录 `process.json`。
 
@@ -92,7 +93,7 @@ AI Team 基础建设已完成 Phase 1–4 全链路验收。以下严格区分**
 
 #### 实测兼容性结论（特定环境与版本）
 
-在 **Windows 10 22H2 + Orca 1.4.297 + Antigravity CLI 1.5.26** 环境下实测结果如下（仅代表该版本与环境下的实测行为，不作为所有 Antigravity 版本的普遍限制）：
+在 **Windows 10 22H2 + Orca 1.4.297 + Antigravity CLI 1.5.26** 环境下实测链接兼容性结论如下（仅代表该版本与环境下的实测行为，不作为所有 Antigravity 版本的普遍限制；后续动态模型目录与 CLI 行为已进一步在 **Orca 1.4.304 + Antigravity CLI 1.5.28 + Codex CLI 0.177.0** 复核，具体命令与模型支持仍以目标机器实时探测为准）：
 
 - **Codex**：使用目录联接（`Junction`）指向本仓库 `skills/ai-team-dispatch`，新会话可正常发现并加载。
 - **Antigravity**：使用 `Junction` 时，即使 `SKILL.md` 可正常读取且 SHA-256 与配置源一致，Antigravity 新会话仍无法发现该 Skill；更换为目录符号链接（`SymbolicLink`）后，新会话可正常发现并加载。
