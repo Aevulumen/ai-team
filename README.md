@@ -95,6 +95,32 @@ ai-team/
 5. **冷启动核验**：在 Neon 新建只读会话确认 `SOUL.md` 与可用技能列表中的 `ai-team` 已直接加载；在任意业务项目分别新建 Codex / Antigravity 会话确认可用技能列表直接包含 `ai-team-dispatch` 且不含完整 `ai-team`。
 6. **接入正式业务项目**：在目标业务仓库补充 `AGENTS.md` 与 `docs/ai/`（含项目背景、待办、开发日志及满足 7 项要素的 `DEPLOY.md`），建议在远端仓库开启服务端 Branch Protection / Rulesets 与 Required Status Checks，再按需在项目聊天中显式呼叫 AI Team / Neon 项目经理启动独立任务。
 
+### 交给 AI 一键初始化（新电脑快速部署）
+
+在新电脑上完成下列**人工前置**后，即可把仓库链接交给 AI，一次性完成配置与验真。
+
+#### 人工前置（AI 无法代劳）
+
+1. 安装 Orca、Git、GitHub CLI（`gh auth login`）、Antigravity CLI 与 Codex CLI 并完成登录；如需使用 `gpt-6.3-astra`，Codex CLI 需 `>= 0.177.1`。
+2. 在 Orca 界面手动创建持久化主控 Bot（如 Neon，选择 Antigravity 及对应模型）；Orca 不允许 AI 静默创建 Bot。
+3. Windows 需开启「开发者模式」或具备管理员权限，以便为 Antigravity 创建目录 `SymbolicLink`（macOS / Linux 无此限制）。
+4. 如需在新电脑启用 Claude Sonnet 5.5 / Opus 5.5，必须先针对**本机及目标账户**，在 Antigravity 界面**亲自确认 `Use AI Credits` 已关闭**，并由你**明确单独授权**后方可启用；单机或单账户授权不跨机、跨账户泛化。
+
+#### 可直接复制交给 AI 的指令模板
+
+```text
+请按 <repo-url> 仓库的 README 完成本机 AI Team 一次性初始化与验真：
+
+1. 将仓库克隆到 <path-to-ai-team>，并切换到 <version-or-main>。
+2. 先把既有 <neon-bot-home> 下的 SOUL.md 与 skills/ai-team/ 备份到 Bot 主目录及 Orca 技能扫描目录之外的独立备份目录，再同步仓库的 bots/neon/SOUL.md 与 skills/ai-team/。不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
+3. 按当前系统为 Codex 与 Antigravity 创建全局 ai-team-dispatch 链接，指向 <path-to-ai-team>/skills/ai-team-dispatch：Windows 下 Codex 用 Junction、Antigravity 用 SymbolicLink；macOS / Linux 用 ln -s。创建前确认目标路径无非预期冲突，不得触碰 CC Switch 的任何目录与链接。
+4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本与 orca agent models，并做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
+5. 全程不得执行 git push、打 tag 或其他远程写操作；遇到权限或登录问题请停止并告知我。
+6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5，并把我的个人偏好写入 MEMORY.md。
+```
+
+> [!NOTE]
+> 第 6 条为**可选条款**：仅当你已针对本机及目标账户在 Antigravity 界面亲自确认 `Use AI Credits` 已关闭，并愿意明确单独授权时才保留，否则请删除该条。
 ### Windows 环境下 `ai-team-dispatch` 安装与兼容性说明
 
 #### 实测兼容性结论（特定环境与版本）
