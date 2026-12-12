@@ -26,7 +26,7 @@
 
 ### 1. GitHub Codex Code Review（技术审查 — 有发现与 Clean Pass 结构均已实测）
 
-依托现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单独创建 Astra Worker），负责 PR 维度的技术审查：
+依托现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不单独设立 Astra 角色），负责 PR 维度的技术审查：
 
 - 技术正确性审查
 - 代码实现与代码质量审查
@@ -48,7 +48,7 @@
 在不采用 GitHub PR 流程的仓库中，不得强迫其他开发者改用 PR，亦不得因此放弃技术审查：
 
 - **审查提供方式（优先异构模型交叉审查，严禁开发者自审）**：
-  - **独立只读审查 Worker**：按 `references/models.md` 派发与开发者不同会话上下文（且优先异构模型家族，如 Vulcan/Venus 使用 `gpt-6.2-sol` 编码则由 Antigravity `claude-sonnet-5-5` / 重大风险 `claude-opus-5-5` 审，Venus 使用 `gemini-4-neon` 或 Claude 编码则由 `gpt-6.2-sol` 或其他异构模型审）的严格只读 Worker；
+  - **独立只读审查 Worker**：按 `references/models.md` 派发与开发者不同会话上下文（且优先异构模型家族，如 Vulcan/Venus 使用 `gpt-6.2-sol` 编码则由 Antigravity `claude-sonnet-5-5` / 重大风险 `claude-opus-5-5(high)` 或高复杂度 `gpt-6.3-astra (high)` 审，Venus 使用 `gemini-4-neon` 或 Claude 编码则由 `gpt-6.2-sol` 或其他异构模型审）的严格只读 Worker；
   - **Codex 原生本地只读审查（已实测验证）**：按需使用已验证的严格只读命令 **`codex -s read-only review`**（支持 `--base <BRANCH>`、`--commit <SHA>`、`--uncommitted` 与自定义指令；**因默认 `codex review` 具备工作区写权限，只读审查必须显式传入 `-s read-only`**）辅助技术检视。
 - **单技术审查员默认原则（防形式化双重审查）**：技术审查与工程合理性审查始终保持独立职责与独立上下文，**但不得默认将所有 L3、L4 任务配置为 Codex + Claude 双重技术审查**。普通技术审查根据任务与交付模式选择**一个**合适的独立技术审查员即可；**仅在存在重大架构、安全、数据风险、审查结论争议或确有明确质量收益时，才增加第二技术审查视角**。既不因节省额度取消必要独立审查门禁，也不为形式上的多模型协作重复执行审查。
 - **版本绑定与证据要求**：与 PR 轨保持同等严格标准——输出必须绑定完整交付 Commit SHA（或经授权本地未提交字节快照 SHA-256），确认审查前后工作区零改动，不得以无报错退出码推定 `PASS`。
@@ -71,7 +71,7 @@
 
 - **局部小改动审查**：`low` 或 `medium`（如 `claude-sonnet-5-5` / `gemini-4-hydrogen` / `gpt-6.2-sol`）。
 - **跨模块 / 多文件 / 接口契约审查**：`high`（常规低风险部分可用 `medium`）。
-- **重大架构 / 安全 / 权限 / 数据迁移深度复核**：`claude-opus-5-5 (high)`、`gemini-4-hydrogen (xhigh)` 或 `gpt-6.2-sol (xhigh)`（仅在重大风险、结论争议或确有质量收益时追加第二技术审查视角）。
+- **重大架构 / 安全 / 权限 / 数据迁移深度复核**：`claude-opus-5-5 (high)`、`gpt-6.3-astra (high)`（多数复杂复核无需高于 `high`）、`gemini-4-hydrogen (xhigh)` 或 `gpt-6.2-sol (xhigh)`（仅在重大风险、结论争议或确有质量收益时追加第二技术审查视角）。
 - **返修复审（第 1–2 轮）**：默认沿用上一轮发现最高严重级别对应的强度；若仅复核少量定向修复且无架构扩散，可合理降档以控制消耗。
 
 ## 三、技术审查发现项分类与处置规范
