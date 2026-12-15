@@ -48,7 +48,7 @@
 在不采用 GitHub PR 流程的仓库中，不得强迫其他开发者改用 PR，亦不得因此放弃技术审查：
 
 - **审查提供方式（优先异构模型交叉审查，严禁开发者自审）**：
-  - **独立只读审查 Worker**：按 `references/models.md` 派发与开发者不同会话上下文（且优先异构模型家族，如 Vulcan/Venus 使用 `gpt-6.2-sol` / `gpt-6.3-astra` 编码则优先由 Antigravity `claude-sonnet-5-5` / 重大风险 `claude-opus-5-5 (high)` 审，Venus 使用 `gemini-4-neon` 或 Claude 编码则优先由 Codex `gpt-6.2-sol` / 重大风险 `gpt-6.3-astra (high)` 审；`gpt-6.2-sol` 与 `gpt-6.3-astra` 同属 Codex 家族，后者仅在非跨家族前提下作为同家族独立上下文高阶复核选项，不得视为异构家族）的严格只读 Worker；
+  - **独立只读审查 Worker**：按 `references/models.md` 派发与开发者不同会话上下文（且优先异构模型家族，如 Venus / Vulcan 使用 `gpt-6.3-astra` 或 `gpt-6.2-sol` 编码则优先由 Antigravity `claude-sonnet-5-5` / 重大风险 `claude-opus-5-5 (high)` 审，Venus 使用 `gemini-4-neon` 或任一开发角色使用 Claude 编码则优先由 Codex `gpt-6.2-sol` / 重大风险 `gpt-6.3-astra (high)` 审；`gpt-6.2-sol` 与 `gpt-6.3-astra` 同属 Codex 家族，两者交叉复核需独立上下文，仍属同家族审查）的严格只读 Worker；
   - **Codex 原生本地只读审查（已实测验证）**：按需使用已验证的严格只读命令 **`codex -s read-only review`**（支持 `--base <BRANCH>`、`--commit <SHA>`、`--uncommitted` 与自定义指令；**因默认 `codex review` 具备工作区写权限，只读审查必须显式传入 `-s read-only`**）辅助技术检视。
 - **单技术审查员默认原则（防形式化双重审查）**：技术审查与工程合理性审查始终保持独立职责与独立上下文，**但不得默认将所有 L3、L4 任务配置为 Codex + Claude 双重技术审查**。普通技术审查根据任务与交付模式选择**一个**合适的独立技术审查员即可；**仅在存在重大架构、安全、数据风险、审查结论争议或确有明确质量收益时，才增加第二技术审查视角**。既不因节省额度取消必要独立审查门禁，也不为形式上的多模型协作重复执行审查。
 - **版本绑定与证据要求**：与 PR 轨保持同等严格标准——输出必须绑定完整交付 Commit SHA（或经授权本地未提交字节快照 SHA-256），确认审查前后工作区零改动，不得以无报错退出码推定 `PASS`。

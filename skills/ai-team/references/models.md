@@ -12,11 +12,11 @@
 | **Antigravity · Gemini Models 组** | `antigravity` | `gemini-4-hydrogen` | `low` / `medium` / `high` / `xhigh` | `medium` 运行态（Themis / Atlas，历史实测主体为原 Hydrogen / Ops）**已验证**；`low` / `high` / `xhigh` 档位待进一步实测 |
 | **Antigravity · Claude and GPT 组** | `antigravity` | `claude-sonnet-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减已在确认关闭额外付费的环境中**验证**；代码开发与前端写操作（Vulcan / Venus）及 `low`/`high` 档位待进一步实测 |
 | **Antigravity · Claude and GPT 组** | `antigravity` | `claude-opus-5-5` | `low` / `medium` / `high`（**上限 `high`，禁传 `xhigh` 及以上**） | Orca 发现、`medium` 最小只读审查探针与 `3p-*` 组扣减（同等短任务消耗约为 Sonnet 5.5 的 2 倍）已在确认关闭额外付费的环境中**验证**；代码开发与前端写操作（Vulcan / Venus）、`low`/`high` 及复杂架构实测待进一步验证 |
-| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | `medium` 主力开发（Vulcan，历史实测主体为原 Sol）与审查**已验证**；Venus 前端分流写操作待实测；`low` / `high` / `xhigh` / `max` 档位待进一步实测；`ultra` **暂不纳入默认调度** |
-| **Codex 订阅** | `codex` | `gpt-6.3-astra` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` / `persistent`（`ultra` 与 `persistent` **暂不纳入默认调度**） | 需 Codex CLI `>= 0.177.1`；Plus 订阅下 `high` 最小只读探针（Orca 发现、`requested == effective` 与工作区洁净）**已验证**；代码开发写操作、复杂架构实战及 `low` / `medium` / `xhigh` / `max` 档位待进一步实测；`ultra` 与 `persistent` **暂不纳入默认调度** |
+| **Codex 订阅** | `codex` | `gpt-6.2-sol` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` | `medium` 开发（Vulcan，历史实测主体为原 Sol）与审查**已验证**；Venus 前端分流写操作待实测；`low` / `high` / `xhigh` / `max` 档位待进一步实测；`ultra` **禁止团队调度** |
+| **Codex 订阅** | `codex` | `gpt-6.3-astra` | `low` / `medium` / `high` / `xhigh` / `max` / `ultra` / `persistent` | 需 Codex CLI `>= 0.177.1`；Plus 订阅下 `high` 最小只读探针（Orca 发现、`requested == effective` 与工作区洁净）**已验证**；代码开发写操作、复杂架构实战及 `low` / `medium` / `xhigh` / `max` 档位待进一步实测；`ultra` 与 `persistent` **禁止团队调度** |
 | **GitHub Codex Code Review** | 外部 PR 服务 | GitHub PR `@codex review` | — | **已验证**（独立 PR 审查额度；有发现与 Clean Pass 结构均已实测） |
 
-> **`gpt-6.3-astra` 定位**：仅作为模型池内用于更复杂任务的可选高阶模型，不新增持久化角色，亦不单独设立 Astra 角色；`gpt-6.2-sol` 仍为常规及较复杂开发主力。
+> **v1.5.0 开发偏好**：Venus 前端与 Vulcan 核心/后端的常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。该选择源于用户经验，实际开发与协同效果待实测。Astra 沿用现有动态角色。
 >
 > **角色更名说明**：Vulcan（原 Sol）、Themis（原 Hydrogen）、Atlas（原 Ops）仅更改角色名，上表模型 ID 与 `--effort` 取值不变；表中“历史实测主体”指实测时使用的原角色名。Venus 为新增前端 Worker，沿用同一模型池与 Effort 边界。
 >
@@ -35,10 +35,10 @@
 - **`low`**：简单、明确、低风险子任务（如极简局部修改、确定性小范围复核、常规合并门禁核验等）。
 - **`medium`**：常规开发、标准缺陷修复、常规审查及一般 CI 故障分析。
 - **`high`**：复杂业务逻辑、跨模块开发、高难度审查及复杂多步骤构建/集成排障。
-- **`xhigh`**：复杂推理、疑难问题、核心架构设计与高风险技术攻坚。**不强制限定于 L4**，具有较高推理需求的 L3 子任务也可使用（仅限运行时支持 `xhigh` 的模型）。
+- **`xhigh`**：开发与修复仅在极难子任务中按需受控使用，如疑难架构攻坚。**不强制限定于 L4**，L3 中符合条件的子任务也可使用（仅限运行时支持 `xhigh` 的模型）。
 - **`max`**：极端复杂且确有必要的受控任务。**不强制要求先完成一次 `xhigh` 失败尝试**；若任务确有必要且 Neon 能给出合理判断依据，可直接受控派发，避免机械逐级试错（仅限运行时支持 `max` 的模型，不作为常规开发默认档）。
-- **日常实践偏好**：`gpt-6.2-sol` 常用 `medium` / `high` 处理常规及较复杂代码问题；`gpt-6.3-astra` 处理更复杂任务时默认首选 `high`（多数复杂场景无需更高强度，`xhigh` / `max` 仅在极端确有必要时受控使用，避免无谓消耗 Plus 额度）。
-- **`ultra` 与 `persistent`**（`persistent` 为 `gpt-6.3-astra` 持久长时自治模式）：均**暂不纳入默认团队调度**，实际行为、额度消耗与受控编排隔离边界待专项验证。
+- **Venus / Vulcan 开发与修复分档**：常规用 `medium`，简单低风险用 `low`，复杂用 `high`，极难时按需受控使用 `xhigh`，仅极少数确有必要时用 `max`，禁用 `ultra` / `persistent`。例如样式微调可用 `low`，常规接口修复用 `medium`，复杂状态交互或跨模块重构用 `high`。
+- **`ultra` 与 `persistent`**（`persistent` 为 `gpt-6.3-astra` 持久长时自治模式）：均**禁止团队调度**，实际行为、额度消耗与受控编排隔离边界待专项验证。
 
 ### 3. 角色与模型解耦及推荐参考矩阵（非固定绑定）
 
@@ -47,8 +47,8 @@ Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责（**�
 | 角色 / 能力 | 主选 / 常用模型 | 动态自主选型与替代范围 | 子任务 Effort 推荐参考 | 使用原则 |
 | --- | --- | --- | --- | --- |
 | **Neon（唯一协调者 / UI/UX 方案与验收把关）** | `gemini-4-neon` | 保持固定 | `high`（稳态） | 唯一持久化主控 Bot，优先保障必要协调与收尾能力；不直接编写前端业务代码 |
-| **Venus（前端开发 Worker）** | `gemini-4-neon`（默认主选，与 Neon 同模型但为独立会话上下文的动态 Worker） | 偏重复杂前端工程/状态逻辑或 Gemini 组额度吃紧时，可主动分流至 `claude-sonnet-5-5`（`low`–`high`，上限 `high`）或 `gpt-6.2-sol`（常用 `medium` / `high`）；极复杂前端工程攻坚按需可选 `gpt-6.3-astra (high)`（禁 `ultra` / `persistent`） | 常规 `medium`，极简样式微调 `low`，复杂 UI/交互 `high`，高难度前端攻坚优先 `high`（`gpt-6.3-astra` 默认首选 `high`，多数复杂场景无需更高）；`xhigh` 仅限支持该档位的模型在极端确有必要时受控使用；Claude 严格不超过 `high`；`gpt-6.3-astra` / `gpt-6.2-sol` 均禁 `ultra` 与 `persistent` | 运行态与写操作**待实测**；按任务适配、上下文连续性与额度选型，不机械绑定单模型 |
-| **Vulcan（核心与后端开发、修复）** | `gpt-6.2-sol`（常规与较复杂开发主力，但非不可替代固定模型） | 更复杂的架构设计、跨模块开发与疑难攻坚可动态选用 `gpt-6.3-astra`（默认首选 `high`，多数场景无需更高强度；极端必要受控 `xhigh` / `max`，禁 `ultra` / `persistent`），或分流至 `claude-sonnet-5-5` / `claude-opus-5-5`；常规开发亦可选用 `claude-sonnet-5-5` | `gpt-6.2-sol` 常用 `medium` / `high`，极简子任务 `low`；`gpt-6.3-astra` 默认 `high`；Claude 严格不超过 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
+| **Venus（前端开发、修复）** | `codex` / `gpt-6.3-astra` | `gemini-4-neon`、`gpt-6.2-sol` 或 `claude-sonnet-5-5` | 常规开发与修复 `medium`，简单低风险 `low`，复杂 `high`，极难按需受控 `xhigh`，极少数必要时 `max`；仅限支持的档位，Claude 上限 `high` | 运行态与写操作**待实测**；按任务适配、上下文连续性与额度选型，不机械绑定单模型 |
+| **Vulcan（核心与后端开发、修复）** | `codex` / `gpt-6.3-astra` | `gpt-6.2-sol`、`claude-sonnet-5-5` 或 `claude-opus-5-5` | 常规开发与修复 `medium`，简单低风险 `low`，复杂 `high`，极难按需受控 `xhigh`，极少数必要时 `max`；仅限支持的档位，Claude 上限 `high` | 优先按任务适配与上下文连续性选型，不机械绑定单模型 |
 | **PR 技术审查（PR 轨）** | GitHub Codex Code Review | 仅在存在重大架构/安全/数据风险、审查结论争议或确有明确质量收益时按需增加第二技术审查视角；遇限流或不可用时可补充本地异构辅助审查（**不替代 `references/review.md` 中的 PR Codex 技术审查门禁**） | —（补充本地 Worker 时按审查复杂度选 `medium` / `high`） | 默认单个合适技术审查员；不为形式重复审查 |
 | **本地技术审查（无 PR 轨）** | 异构独立 Worker（`claude-sonnet-5-5` / `gpt-6.2-sol`）或本地 `codex -s read-only review` | 重大架构、安全、迁移或核心接口复核可选 `claude-opus-5-5 (high)` 或 `gpt-6.3-astra (high)`（多数场景无需高于 `high`，禁 `ultra` / `persistent`） | 局部改动 `low` / `medium`，跨模块 `high`，重大架构/安全 `claude-opus-5-5 (high)`、`gpt-6.3-astra (high)` 或 `gpt-6.2-sol (xhigh)` | 坚持独立上下文与优先异构交叉审查；普通任务单审查员，按需增加第二视角 |
 | **Themis（工程合理性审查）** | `gemini-4-hydrogen` / `claude-sonnet-5-5` | 可在确认关闭额外付费的环境中主动由 `claude-sonnet-5-5` 承担；高风险架构/安全复核可选 `claude-opus-5-5` | 极简局部 `low`，常规 `medium`，跨模块/多文件 `high`，重大架构/安全 `claude-opus-5-5 (high)` 或 `gemini-4-hydrogen (xhigh)` | 只读互补审查；与技术审查及 Atlas 保持独立上下文 |

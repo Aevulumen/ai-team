@@ -1,8 +1,10 @@
 # 团队角色与能力基线
 
-Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后端开发（Vulcan）、工程审查（Themis）与 CI/合并门禁（Atlas）成员均按任务需要通过 Orca 原生 Orchestration 动态拉起，正常完成且无需保留排障现场后允许自动释放（失败、中断或需保留诊断现场时服从 `references/workflow.md` 保留规则），不要求常驻进程持续存活。团队不接入 DeepSeek，不新增持久化角色或单独设立 Astra 角色（`gpt-6.3-astra` 仅作为模型池内的可选高阶模型，由现有动态 Worker 按需调用），不引入新的模型供应商、API 服务或额外付费订阅。
+Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后端开发（Vulcan）、工程审查（Themis）与 CI/合并门禁（Atlas）成员均按任务需要通过 Orca 原生 Orchestration 动态拉起，正常完成且无需保留排障现场后允许自动释放（失败、中断或需保留诊断现场时服从 `references/workflow.md` 保留规则），不要求常驻进程持续存活。团队不接入 DeepSeek，不新增持久化角色或单独设立 Astra 角色，不引入新的模型供应商、API 服务或额外付费订阅。
 
-> **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。后续纳入模型池的 `gpt-6.3-astra` 仅为可选高阶模型，不新增独立角色。
+> **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。
+
+**v1.5.0 开发与修复**：Venus 与 Vulcan 按子任务选档，简单低风险用 `low`，复杂用 `high`，极难时按需受控使用 `xhigh`，仅极少数确有必要时用 `max`，禁用 `ultra` / `persistent`。使用 Astra 需 Codex CLI `>= 0.177.1`，派发前按 `references/models.md` 核验实时能力与授权，按需参考可查额度。
 
 ## 角色定义
 
@@ -21,21 +23,21 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
   - 向原始任务发起者汇报最终交付结果，并维护业务项目知识文档与 Bot 通用经验
 - **硬性约束**：**Neon 不再亲自编写前端业务代码**；所有前端代码改动（含 L1/L2 前端小改）默认派发 Venus 在独立开发 Worktree 中执行，确保主控会话上下文干净、业务代码修改与主分支严格隔离。
 
-### 2. Venus（维纳斯 / 前端开发 Worker）— 新增角色；`gemini-4-neon` 作为动态 Worker 的运行态与写操作待实测
+### 2. Venus（维纳斯 / 前端开发 Worker）— 新增角色；`gpt-6.3-astra` 与 `gemini-4-neon` 作为动态 Worker 的运行态与写操作待实测
 
 - **运行形态**：按需启动的独立动态 Worker（独立会话上下文隔离；经核验状态明确且无需变更模型或 Effort 时支持同参数复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接；正常完成后可自动释放）
-- **Agent / 模型与动态 Effort**：角色与模型/强度解耦。默认主选 Antigravity `gemini-4-neon`（运行时支持 `low` / `medium` / `high` / `xhigh`；常规 `medium`，复杂 UI/交互 `high`，极简样式微调 `low`）；偏重复杂前端工程/状态逻辑或 Gemini 组额度吃紧时，Neon 可动态分流至 Antigravity `claude-sonnet-5-5`（`low` / `medium` / `high`，上限 `high`）或 Codex `gpt-6.2-sol`（常用 `medium` / `high`）；极复杂前端工程攻坚按需可选 `gpt-6.3-astra (high)`（该模型仅完成 `high` 最小只读探针，写操作与复杂架构实战待实测；禁 `ultra` / `persistent`）
+- **Agent / 模型与动态 Effort**：常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `gemini-4-neon`、`gpt-6.2-sol` 或 `claude-sonnet-5-5`（Claude 上限 `high`）。
 - **职责**：
   - 前端开发，UI/UX 页面、组件、样式与交互实现
   - 前端测试与构建，按审查与 CI 故障分析修复前端缺陷，并严格按 `references/git.md` 完成阶段性原子提交
   - 遵循项目规范、任务范围及最小必要实现原则，在 Neon 指定的独立开发 Worktree 内工作，完成后向 Neon 汇报交付内容、Commit、测试结果与风险
 - **协同方式**：默认与 Vulcan 共用同一开发 Worktree 与任务分支并由 Neon 严格串行调度；大任务并行模式使用独立前端开发 Worktree（可绑定独立子分支，绝不与 Vulcan 共用同一 Worktree 并发写入，见 `references/workflow.md`）；严禁触碰主分支、合并或部署。
-- **验证状态（诚实边界）**：此前已验证的单分支前后端串行协同，是由 **Neon 兼任前端 + `gpt-6.2-sol (medium)`** 实测完成的，**并非 Venus 拆分后的形态**；`Venus`（`gemini-4-neon`）动态 Worker 写操作运行态、各 Effort 档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同均**待实测**，完成实测前严禁宣称已验证。
+- **验证状态（诚实边界）**：此前已验证的单分支前后端串行协同，是由 **Neon 兼任前端 + `gpt-6.2-sol (medium)`** 实测完成的，**并非 Venus 拆分后的形态**；`Venus`（含 `gpt-6.3-astra` 与 `gemini-4-neon`）动态 Worker 写操作运行态、各 Effort 档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同均**待实测**，完成实测前严禁宣称已验证。
 
 ### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；动态 Effort 高低档位、Claude 写代码运行态及 `gpt-6.3-astra` 写操作与复杂架构实战待进一步实测
 
 - **运行形态**：按需启动的独立 Worker（支持经核验状态明确后的同参数上下文复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接）
-- **Agent / 模型与动态 Effort**：常规与较复杂开发主力为 Codex / `gpt-6.2-sol`（非不可替代的固定模型，常用 `medium` / `high`，极简子任务 `low`）；角色与模型/强度解耦，由 Neon 按单个子任务复杂度与 `references/models.md` 自主选用；更复杂的架构设计、跨模块开发与疑难攻坚可动态选用 `gpt-6.3-astra`（默认首选 `high`，多数场景无需更高；极端必要受控 `xhigh` / `max`；该模型仅完成 `high` 最小只读探针，写操作与复杂架构实战待实测；禁 `ultra` / `persistent`），或在已确认关闭额外付费的环境中主动分流至 Antigravity `claude-sonnet-5-5`（`low` / `medium` / `high`）与按需调用 `claude-opus-5-5`（`medium` / `high`）
+- **Agent / 模型与动态 Effort**：常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `gpt-6.2-sol`、`claude-sonnet-5-5` 或 `claude-opus-5-5`（Claude 上限 `high`）。
 - **职责**：
   - 承担核心代码、后端与复杂业务逻辑及主要功能实现
   - 编写并执行必要的单元测试与回归验证，并严格按 `references/git.md` 完成阶段性原子提交
@@ -44,7 +46,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 ### 4. GitHub Codex Code Review（技术审查）— 有发现与 Clean Pass 返回结构均已实测验证
 
-- **提供方式**：使用现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不新增持久化角色或单独设立 Astra 角色（`gpt-6.3-astra` 仅作为模型池内的可选高阶模型，由现有动态 Worker 按需调用））
+- **提供方式**：使用现有 ChatGPT Plus 支持的 GitHub Codex Code Review（不新增持久化角色或单独设立 Astra 角色）
 - **当前状态**：**手动 `@codex review` 触发、有发现返回结构（Review + 行内评论 + `codex-review-state:v1` 摘要评论）、Clean Pass（零发现：`codex-review-state:v1` + `codex-review-receipt:v1` 评论 + 0 Review/行内评论 + PR `+1`）及 Commit SHA 绑定均已实测验证**
 - **职责**：
   - 技术正确性、代码实现与代码质量审查
