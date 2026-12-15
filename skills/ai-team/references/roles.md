@@ -4,7 +4,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 > **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。
 
-**v1.5.0 开发与修复**：Venus 与 Vulcan 按子任务选档，简单低风险用 `low`，复杂用 `high`，极难时按需受控使用 `xhigh`，仅极少数确有必要时用 `max`，禁用 `ultra` / `persistent`。使用 Astra 需 Codex CLI `>= 0.177.1`，派发前按 `references/models.md` 核验实时能力与授权，按需参考可查额度。
+**v1.5.1 开发与修复**：Venus 与 Vulcan 按 `references/models.md` 核验实时能力与授权，按子任务选档并参考可查额度。仅在存在明确技术瓶颈或高风险疑难点时局部使用 Astra（需 Codex CLI `>= 0.177.1`），先用 `medium`，必要时用 `high`，攻坚完成后后续派发回归角色常规模型。复杂度本身不触发 Astra，`xhigh` / `max` 的受控条件及 `ultra` / `persistent` 的禁用规则继续适用。
 
 ## 角色定义
 
@@ -26,7 +26,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 ### 2. Venus（维纳斯 / 前端开发 Worker）— 新增角色；`gpt-6.3-astra` 与 `gemini-4-neon` 作为动态 Worker 的运行态与写操作待实测
 
 - **运行形态**：按需启动的独立动态 Worker（独立会话上下文隔离；经核验状态明确且无需变更模型或 Effort 时支持同参数复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接；正常完成后可自动释放）
-- **Agent / 模型与动态 Effort**：常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `gemini-4-neon`、`gpt-6.2-sol` 或 `claude-sonnet-5-5`（Claude 上限 `high`）。
+- **Agent / 模型与动态 Effort**：常规开发与修复优先 `antigravity` / `gemini-4-neon`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `codex` / `gpt-6.2-sol`（`medium`），也可在符合计费与授权边界时使用 `claude-sonnet-5-5`（上限 `high`）。
 - **职责**：
   - 前端开发，UI/UX 页面、组件、样式与交互实现
   - 前端测试与构建，按审查与 CI 故障分析修复前端缺陷，并严格按 `references/git.md` 完成阶段性原子提交
@@ -37,7 +37,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 ### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；动态 Effort 高低档位、Claude 写代码运行态及 `gpt-6.3-astra` 写操作与复杂架构实战待进一步实测
 
 - **运行形态**：按需启动的独立 Worker（支持经核验状态明确后的同参数上下文复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接）
-- **Agent / 模型与动态 Effort**：常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `gpt-6.2-sol`、`claude-sonnet-5-5` 或 `claude-opus-5-5`（Claude 上限 `high`）。
+- **Agent / 模型与动态 Effort**：常规开发与修复优先 `codex` / `gpt-6.2-sol`（`medium`）。Neon 可按任务适配、上下文连续性与额度，在符合计费与授权边界时分流至 `claude-sonnet-5-5` 或 `claude-opus-5-5`（Claude 上限 `high`）。
 - **职责**：
   - 承担核心代码、后端与复杂业务逻辑及主要功能实现
   - 编写并执行必要的单元测试与回归验证，并严格按 `references/git.md` 完成阶段性原子提交

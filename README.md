@@ -13,18 +13,18 @@
 
 Neon 为唯一持久化主控 Bot，其他动态 Worker（统一采用希腊/罗马神话角色命名：Venus 前端开发、Vulcan 核心/后端开发、Themis 工程合理性审查、Atlas CI 与合并门禁）按需通过 Orca 原生 Orchestration 启动，任务完成后允许自动释放。不接入 DeepSeek，不新增持久化角色或单独设立 Astra 角色，不引入新模型供应商或额外付费订阅。
 
-**v1.5.0 开发调度**：Venus 与 Vulcan 的常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`）。简单低风险用 `low`，复杂用 `high`，极难时按需受控使用 `xhigh`，仅极少数确有必要时用 `max`，禁用 `ultra` / `persistent`。派发前按 `models.md` 实时核验模型和强度，结合任务、上下文与额度分流。此偏好基于用户经验，前后端开发及协同效果待实测。
+**v1.5.1 开发调度**：Venus 常规开发与修复优先 `antigravity` / `gemini-4-neon`（`medium`），可按任务与额度分流至 `codex` / `gpt-6.2-sol`（`medium`）。Vulcan 常规开发与修复优先 `codex` / `gpt-6.2-sol`（`medium`）。仅在存在明确技术瓶颈或高风险疑难点时局部使用 Astra，先用 `medium`，必要时用 `high`，攻坚完成后后续派发回归角色常规模型。复杂度本身不触发 Astra。派发前按 `models.md` 实时核验模型与强度，并沿用 `xhigh`、`max` 的受控条件及 `ultra`、`persistent` 的禁用规则。
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
 | **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（稳态，以实际模型目录为准） / `high` | 唯一项目协调者、需求分析与规划（规划与执行分离）、架构设计、UI/UX 方案与视觉验收把关、任务拆分与动态成员调度（在授权业务任务内自主决策动态模型/Effort）、审查研判、最终验收、合并后按授权更新本地/部署/清理、知识维护；**不亲自编写前端业务代码**，前端改动（含 L1/L2 小改）默认派发 Venus | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付及合并后本地收尾闭环已实测验证（`high` 稳态） |
-| **Venus**（新增） | 按需动态前端 Worker | 常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`），备选 `gemini-4-neon`、`gpt-6.2-sol` 或 `claude-sonnet-5-5` | 前端开发、UI/UX 页面/组件/样式/交互实现、前端测试/构建、按审查与 CI 故障分析修复前端缺陷及阶段性原子提交（同参数支持复用，换参数阶段边界新启交接） | **待实测**：Astra、Gemini 等模型作为 Venus 的写操作与各档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同 |
-| **Vulcan**（原 Sol） | 按需动态核心/后端 Worker | 常规开发与修复首选 `codex` / `gpt-6.3-astra`（`medium`），备选 `gpt-6.2-sol`、`claude-sonnet-5-5` 或 `claude-opus-5-5` | 核心代码、后端与复杂业务逻辑开发、单元测试、阶段性原子提交、按审查与 Atlas CI 分析修复缺陷（同参数支持复用，换参数阶段边界新启交接） | `gpt-6.2-sol`：`medium` 已验证（历史实测主体为原 Sol），`low`/`high`/`xhigh`/`max` 档位待进一步实测；`gpt-6.3-astra`：`high` 最小只读探针已验，写操作与复杂架构实战待实测（`ultra`/`persistent` 禁用）；Claude 5.5：`medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high` 档位待进一步实测（不支持 `xhigh` 及以上） |
+| **Venus**（新增） | 按需动态前端 Worker | 常规开发与修复优先 `antigravity` / `gemini-4-neon`（`medium`），可按任务与额度分流至 `codex` / `gpt-6.2-sol`（`medium`），其他选型见 `models.md` | 前端开发、UI/UX 页面/组件/样式/交互实现、前端测试/构建、按审查与 CI 故障分析修复前端缺陷及阶段性原子提交（同参数支持复用，换参数阶段边界新启交接） | **待实测**：Astra、Gemini 等模型作为 Venus 的写操作与各档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同 |
+| **Vulcan**（原 Sol） | 按需动态核心/后端 Worker | 常规开发与修复优先 `codex` / `gpt-6.2-sol`（`medium`），其他选型见 `models.md` | 核心代码、后端与复杂业务逻辑开发、单元测试、阶段性原子提交、按审查与 Atlas CI 分析修复缺陷（同参数支持复用，换参数阶段边界新启交接） | `gpt-6.2-sol`：`medium` 已验证（历史实测主体为原 Sol），`low`/`high`/`xhigh`/`max` 档位待进一步实测；`gpt-6.3-astra`：`high` 最小只读探针已验，写操作与复杂架构实战待实测（`ultra`/`persistent` 禁用）；Claude 5.5：`medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high` 档位待进一步实测（不支持 `xhigh` 及以上） |
 | **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构独立 Worker 或本地 `codex -s read-only review`（默认单技术审查员，仅重大风险、结论争议或确有明确质量收益时加第二视角） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass、本地 `codex -s read-only review` 已实测；无 PR 真实远端交付待实测 |
 | **Themis**（原 Hydrogen） | 按需只读 Worker | 动态选型 Antigravity `gemini-4-hydrogen`（`low`–`xhigh`）或 `claude-sonnet-5-5`（`low`–`high`）；重大架构/安全复核按需选 `claude-opus-5-5`（`medium`/`high`） | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证（历史实测主体为原 Hydrogen）；其余 Effort 档位待进一步实测 |
 | **Atlas**（原 Ops） | 按需独立 Worker | 确定性检查优先 Actions/`gh`/Orca CLI；需 Worker 时动态选型 `gemini-4-hydrogen` 或 `claude-sonnet-5-5`（常规门禁 `low`/`medium`，复杂 CI 分析 `medium`/`high`；与 Themis 独立会话） | PR/CI 状态获取、CI 失败日志分析上报、负向拦截、6 项全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | `gemini-4-hydrogen (medium)` 已实测验证（历史实测主体为原 Ops）；低/高档位与 Claude CI 分析待进一步实测 |
 
-> **角色命名与模型 ID 说明（v1.3.0）**：Vulcan（原 Sol）、Themis（原 Hydrogen）、Atlas（原 Ops）仅更改角色名，`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol`、`@codex review` 与 `codex -s read-only review` 等底层模型 ID 与 CLI 命令保持不变；历史实测记录沿用原模型 ID 并注明实测主体；`gpt-6.3-astra` 为后续纳入模型池的开发首选（需 Codex CLI `>= 0.177.1`），不单独设立 Astra 角色。
+> **角色命名与模型 ID 说明（v1.3.0）**：Vulcan（原 Sol）、Themis（原 Hydrogen）、Atlas（原 Ops）仅更改角色名，`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol`、`@codex review` 与 `codex -s read-only review` 等底层模型 ID 与 CLI 命令保持不变；历史实测记录沿用原模型 ID 并注明实测主体；`gpt-6.3-astra` 为后续纳入模型池的局部攻坚选项（需 Codex CLI `>= 0.177.1`），不单独设立 Astra 角色。
 
 ## 目录结构
 
@@ -103,7 +103,7 @@ ai-team/
 
 #### 人工前置（AI 无法代劳）
 
-1. 安装 Orca、Git、GitHub CLI（`gh auth login`）、Antigravity CLI 与 Codex CLI 并完成登录；使用开发首选模型 `gpt-6.3-astra`，Codex CLI 需 `>= 0.177.1`。
+1. 安装 Orca、Git、GitHub CLI（`gh auth login`）、Antigravity CLI 与 Codex CLI 并完成登录。需要启用局部攻坚模型 `gpt-6.3-astra` 时，Codex CLI 需 `>= 0.177.1`。
 2. 在 Orca 界面手动创建持久化主控 Bot（如 Neon，选择 Antigravity 及对应模型）；Orca 不允许 AI 静默创建 Bot。
 3. Windows 需开启「开发者模式」或具备管理员权限，以便为 Antigravity 创建目录 `SymbolicLink`（macOS / Linux 无此限制）。
 4. 如需在新电脑启用 Claude Sonnet 5.5 / Opus 5.5，必须先针对**本机及目标账户**，在 Antigravity 界面**亲自确认 `Use AI Credits` 已关闭**，并由你**明确单独授权**后方可启用；单机或单账户授权不跨机、跨账户泛化。
@@ -116,7 +116,7 @@ ai-team/
 1. 将仓库克隆到 <path-to-ai-team>，并切换到 <version-or-main>。
 2. 先把既有 <neon-bot-home> 下的 SOUL.md 与 skills/ai-team/ 备份到 Bot 主目录及 Orca 技能扫描目录之外的独立备份目录，再同步仓库的 bots/neon/SOUL.md 与 skills/ai-team/。不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
 3. 按当前系统为 Codex 与 Antigravity 创建全局 ai-team-dispatch 链接，指向 <path-to-ai-team>/skills/ai-team-dispatch：Windows 下 Codex 用 Junction、Antigravity 用 SymbolicLink；macOS / Linux 用 ln -s。创建前确认目标路径无非预期冲突，不得触碰 CC Switch 的任何目录与链接。
-4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本与 orca agent models。针对 v1.5.0 的 Venus / Vulcan 开发与修复默认值，确认 Codex CLI >= 0.177.1 且 orca agent models --agent codex --json 支持 gpt-6.3-astra 和所选强度（常规 medium），仅检查目录，不派发开发任务。不满足时按 models.md 核验备选。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
+4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。默认值不可用时按 `models.md` 核验备选。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
 5. 全程不得执行 git push、打 tag 或其他远程写操作；遇到权限或登录问题请停止并告知我。
 6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5，并把我的个人偏好写入 MEMORY.md。
 ```
