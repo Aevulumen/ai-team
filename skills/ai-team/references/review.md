@@ -48,7 +48,7 @@
 在不采用 GitHub PR 流程的仓库中，不得强迫其他开发者改用 PR，亦不得因此放弃技术审查：
 
 - **审查提供方式（优先异构模型交叉审查，严禁开发者自审）**：
-  - **独立只读审查 Worker**：按 `references/models.md` 派发严格只读 Worker，使用独立于开发者的会话上下文，优先选异构模型家族。Venus 使用 `gemini-4-neon` 或任一开发角色使用 Claude 编码时，优先由 Codex `gpt-6.2-sol` 审，符合局部攻坚条件时可由 Astra 复核。任一开发角色使用 `gpt-6.2-sol` 或 `gpt-6.3-astra` 编码时，优先由 Antigravity `claude-sonnet-5-5` 审，重大风险可用 `claude-opus-5-5 (high)`。`gpt-6.2-sol` 与 `gpt-6.3-astra` 同属 Codex 家族，两者交叉复核需独立上下文，仍属同家族审查。
+  - **独立只读审查 Worker**：按 `references/models.md` 派发严格只读 Worker，使用独立于开发者的会话上下文，优先选异构模型家族。对 Venus 使用 `gemini-4-neon` 的改动，优先由 Codex `gpt-6.2-sol` 审；对 Vulcan 使用 `gpt-6.2-sol` 或经例外由 `gpt-6.3-astra` 局部修改的改动，优先由 Antigravity `claude-sonnet-5-5` 审，重大风险可用 `claude-opus-5-5 (high)`。真实限流或耗尽恢复后按实际编码模型选异构审查员，例如 Claude 编码时优先由 Codex 审。`gpt-6.2-sol` 与 `gpt-6.3-astra` 同属 Codex 家族，两者交叉复核仍须独立上下文。
   - **Codex 原生本地只读审查（已实测验证）**：按需使用已验证的严格只读命令 **`codex -s read-only review`**（支持 `--base <BRANCH>`、`--commit <SHA>`、`--uncommitted` 与自定义指令；**因默认 `codex review` 具备工作区写权限，只读审查必须显式传入 `-s read-only`**）辅助技术检视。
 - **单技术审查员默认原则（防形式化双重审查）**：技术审查与工程合理性审查始终保持独立职责与独立上下文，**但不得默认将所有 L3、L4 任务配置为 Codex + Claude 双重技术审查**。普通技术审查根据任务与交付模式选择**一个**合适的独立技术审查员即可；**仅在存在重大架构、安全、数据风险、审查结论争议或确有明确质量收益时，才增加第二技术审查视角**。既不因节省额度取消必要独立审查门禁，也不为形式上的多模型协作重复执行审查。
 - **版本绑定与证据要求**：与 PR 轨保持同等严格标准——输出必须绑定完整交付 Commit SHA（或经授权本地未提交字节快照 SHA-256），确认审查前后工作区零改动，不得以无报错退出码推定 `PASS`。
@@ -71,8 +71,10 @@
 
 - **局部小改动审查**：`low` 或 `medium`（如 `claude-sonnet-5-5` / `gemini-4-hydrogen` / `gpt-6.2-sol`）。
 - **跨模块 / 多文件 / 接口契约审查**：`high`（常规低风险部分可用 `medium`）。
-- **重大架构 / 安全 / 权限 / 数据迁移深度复核**：`claude-opus-5-5 (high)`、`gpt-6.3-astra`（仅在明确技术瓶颈或高风险疑难点上局部复核，先用 `medium`，必要时用 `high`）、`gemini-4-hydrogen (xhigh)` 或 `gpt-6.2-sol (xhigh)`（仅在重大风险、结论争议或确有质量收益时追加第二技术审查视角）。
+- **重大架构 / 安全 / 权限 / 数据迁移深度复核**：`claude-opus-5-5 (high)`、只读 `gpt-6.3-astra`（高风险技术审查或疑难判断时按需使用，`medium` 或必要时 `high`）、`gemini-4-hydrogen (xhigh)` 或 `gpt-6.2-sol (xhigh)`（仅在重大风险、结论争议或确有质量收益时追加第二技术审查视角）。
 - **返修复审（第 1–2 轮）**：默认沿用上一轮发现最高严重级别对应的强度；若仅复核少量定向修复且无架构扩散，可合理降档以控制消耗。
+
+Astra 作为协作模型只读审查、诊断和判断，常规用 `medium`，高风险或复杂疑难必要时用 `high`，禁用 `ultra` / `persistent`。Themis 可按需引入，Atlas 仍优先用确定性 CLI，只在高风险技术问题或疑难判断时按需引入。开发遇明确技术瓶颈或高风险疑难点时，先由只读 Astra 给出根因与最小修复方案，由 Venus 或 Vulcan 的常规模型实现。仅常规模型按方案仍无法突破的硬编码瓶颈可按 `references/models.md` 授权 Astra `medium` 局部最小修改，后续派发立即交还常规模型。任何参与编码的会话不得兼任该改动的独立审查。
 
 ## 三、技术审查发现项分类与处置规范
 

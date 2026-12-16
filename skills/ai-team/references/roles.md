@@ -4,20 +4,20 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 > **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。
 
-**v1.5.1 开发与修复**：Venus 与 Vulcan 按 `references/models.md` 核验实时能力与授权，按子任务选档并参考可查额度。仅在存在明确技术瓶颈或高风险疑难点时局部使用 Astra（需 Codex CLI `>= 0.177.1`），先用 `medium`，必要时用 `high`，攻坚完成后后续派发回归角色常规模型。复杂度本身不触发 Astra，`xhigh` / `max` 的受控条件及 `ultra` / `persistent` 的禁用规则继续适用。
+**v1.5.2 开发与修复**：Venus 与 Vulcan 固定常规主选，按 `references/models.md` 核验实时能力与强度，仅在真实限流或额度耗尽时按 `references/recovery.md` 受控切换或保留现场等待。开发遇明确技术瓶颈或高风险疑难点时，先由只读 Astra `medium`（复杂高风险必要时 `high`，需 Codex CLI `>= 0.177.1`）诊断并给出最小修复方案，由常规模型实现。仅在常规模型按方案仍无法突破硬编码瓶颈时，允许 Astra `medium` 局部最小修改，后续派发立即在阶段边界交还常规模型。复杂度本身不触发 Astra，禁止 `ultra` / `persistent`。
 
 ## 角色定义
 
 ### 1. Neon（唯一协调者 / 架构规划 / UI/UX 方案与验收把关）— 核心协调、事件唤醒、零 `Needs you` 自动交付及合并后本地收尾闭环已实测验证；拆分出 Venus 后的 `Venus + Vulcan` 协同与测试/生产环境部署待实测
 
-- **运行形态**：唯一持久化主控 Bot（在已获业务任务授权范围内，自主决定其他动态 Worker 的模型、Effort、任务分级与成员调度，无需为常规选型逐次请示用户）
+- **运行形态**：唯一持久化主控 Bot（在已获业务任务授权范围内，自主决定任务分级、成员调度及 `references/models.md` 允许的模型与 Effort，无需为常规选型逐次请示用户）
 - **Agent**：Antigravity
 - **Model**：`gemini-4-neon`（保持稳态，以当前运行环境的实际模型目录为准）
 - **Effort**：`high`（稳态，已验证）
 - **职责**：
   - 全局项目管理、需求分析、需求讨论、项目规划与架构设计（严格执行规划与执行分离）
   - UI/UX 方案设计与评审，以及对 Venus 前端交付的视觉与功能验收把关
-  - 按任务类型与复杂度进行任务拆分与动态成员调度，管理独立任务 Chat、Run、Task、Worker 与 Worktree
+  - 基于全局上下文统筹中大型任务的切分粒度、依赖顺序、接口契约与批次派发，管理独立任务 Chat、Run、Task、Worker 与 Worktree。主对话先收口当前事项再推进下一项，独立大型业务任务进入独立任务 Chat
   - 接收所有成员的完成通知、审查结果与异常反馈，基于客观证据研判处置（含可客观证伪误报的取证与提请独立复核）并协调后续工作与最终验收
   - 代码合并后，基于合并后自动恢复与幂等机制，按目标项目规范与用户明确授权更新本地主工作区、执行项目级受控部署与健康检查、安全清理开发 Worktree
   - 向原始任务发起者汇报最终交付结果，并维护业务项目知识文档与 Bot 通用经验
@@ -25,8 +25,8 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 ### 2. Venus（维纳斯 / 前端开发 Worker）— 新增角色；`gpt-6.3-astra` 与 `gemini-4-neon` 作为动态 Worker 的运行态与写操作待实测
 
-- **运行形态**：按需启动的独立动态 Worker（独立会话上下文隔离；经核验状态明确且无需变更模型或 Effort 时支持同参数复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接；正常完成后可自动释放）
-- **Agent / 模型与动态 Effort**：常规开发与修复优先 `antigravity` / `gemini-4-neon`（`medium`）。Neon 可按任务适配、上下文连续性与额度分流至 `codex` / `gpt-6.2-sol`（`medium`），也可在符合计费与授权边界时使用 `claude-sonnet-5-5`（上限 `high`）。
+- **运行形态**：按需启动的独立动态 Worker，按 `references/workflow.md` 仅在同参数、上下文轻量且紧密连续时复用，阶段边界按规则新启并交接，正常完成后可自动释放
+- **Agent / 模型与 Effort**：常规开发与修复固定 `antigravity` / `gemini-4-neon`，常规 `medium` / `high`，极简样式微调可用 `low`
 - **职责**：
   - 前端开发，UI/UX 页面、组件、样式与交互实现
   - 前端测试与构建，按审查与 CI 故障分析修复前端缺陷，并严格按 `references/git.md` 完成阶段性原子提交
@@ -36,8 +36,8 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 ### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；动态 Effort 高低档位、Claude 写代码运行态及 `gpt-6.3-astra` 写操作与复杂架构实战待进一步实测
 
-- **运行形态**：按需启动的独立 Worker（支持经核验状态明确后的同参数上下文复用；变更模型或 Effort 时按 `references/models.md` 在阶段边界新启 Worker 交接）
-- **Agent / 模型与动态 Effort**：常规开发与修复优先 `codex` / `gpt-6.2-sol`（`medium`）。Neon 可按任务适配、上下文连续性与额度，在符合计费与授权边界时分流至 `claude-sonnet-5-5` 或 `claude-opus-5-5`（Claude 上限 `high`）。
+- **运行形态**：按需启动的独立 Worker，按 `references/workflow.md` 仅在同参数、上下文轻量且紧密连续时复用，阶段边界按规则新启并交接
+- **Agent / 模型与 Effort**：常规开发与修复固定 `codex` / `gpt-6.2-sol`，常规 `medium`，复杂后端可先升 `high`
 - **职责**：
   - 承担核心代码、后端与复杂业务逻辑及主要功能实现
   - 编写并执行必要的单元测试与回归验证，并严格按 `references/git.md` 完成阶段性原子提交
@@ -62,7 +62,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 ### 5. Themis（忒弥斯 / 原 `Hydrogen`，工程合理性审查 Worker）— `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证（历史实测主体为原 `Hydrogen`）；其他 Effort 档位待进一步实测
 
 - **运行形态**：按需启动的只读审查 Worker（与 Atlas 及技术审查严格保持独立会话与上下文）
-- **Agent / 模型与动态 Effort**：角色与模型/强度解耦，由 Neon 按审查子任务复杂度、风险与额度自主在 Antigravity `gemini-4-hydrogen`（`low` / `medium` / `high` / `xhigh`）与已确认关闭额外付费环境中的 `claude-sonnet-5-5`（`low` / `medium` / `high`）之间选型；重大架构、安全或核心迁移复核可按需选用 `claude-opus-5-5`（`medium` / `high`，Claude 严格不超过 `high`）
+- **Agent / 模型与动态 Effort**：角色与模型/强度解耦，由 Neon 按审查子任务复杂度、风险与额度自主在 Antigravity `gemini-4-hydrogen`（`low` / `medium` / `high` / `xhigh`）与已确认关闭额外付费环境中的 `claude-sonnet-5-5`（`low` / `medium` / `high`）之间选型；重大架构、安全或核心迁移复核可按需选用 `claude-opus-5-5`（`medium` / `high`，Claude 严格不超过 `high`）。高风险技术审查或疑难判断时，可按 `references/models.md` 引入只读 Astra `medium` / `high`
 - **职责**：
   - 以严格只读模式对目标提交执行独立工程合理性审查（允许不产生仓库文件变更的测试复核）
   - 重点审查：过度防御、过度实现、过度权限、冗杂设计、不必要的抽象与复杂度、易用性与可用性，以及是否符合最小必要实现原则
@@ -72,8 +72,8 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 ### 6. Atlas（阿特拉斯 / 原 `Ops`，CI 分析与合并门禁 Worker）— `gemini-4-hydrogen (medium)` 已实测验证（历史实测主体为原 `Ops`）；低/高档位与 Claude CI 分析待进一步实测
 
-- **运行形态**：按需启动的独立 Worker（无论是否与 Themis 选用同一底层模型，均保持独立职责与独立 Worker 会话上下文；支持同任务同参数按需复用）
-- **Agent / 模型与动态 Effort**：确定性检查优先 CLI；需启动 Worker 时，由 Neon 按子任务复杂度与额度在 Antigravity `gemini-4-hydrogen` 与已确认关闭额外付费环境中的 `claude-sonnet-5-5` 之间自主选型（常规合并门禁核验优先 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建/集成故障按需 `high`；不引入 DeepSeek 或新供应商）
+- **运行形态**：按需启动的独立 Worker（无论是否与 Themis 选用同一底层模型，均保持独立职责与独立 Worker 会话上下文；仅按 `references/workflow.md` 的条件复用）
+- **Agent / 模型与动态 Effort**：确定性检查优先 CLI；需启动 Worker 时，由 Neon 按子任务复杂度与额度在 Antigravity `gemini-4-hydrogen` 与已确认关闭额外付费环境中的 `claude-sonnet-5-5` 之间自主选型（常规合并门禁核验优先 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建/集成故障按需 `high`；不引入 DeepSeek 或新供应商）。高风险技术问题或疑难判断时，可按 `references/models.md` 引入只读 Astra `medium` / `high` 协助诊断
 - **职责**：
   - 默认只读核验：获取 GitHub PR、CI、审查与分支保护状态，监控构建、测试与检查结果
   - CI 失败时拉取并分析失败日志与根因（区分业务实现缺失、测试缺陷、环境故障与 CI 配置问题），明确拒绝合并并向 Neon 汇报最小修复建议
