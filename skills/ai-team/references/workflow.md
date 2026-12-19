@@ -47,9 +47,13 @@ Neon 先按 [请求能力](capabilities.md) 确认范围。仅讨论、只读调
 
 ### 原生命令与输出
 
-执行 Orca 前用当前可执行文件的 `orca skills get orchestration`、`orca skills get orca-cli` 核对原生规范，按动作加载原生要求的参考，不明参数查 `--help`。同一会话内已完整核过且仍可见的同版指南不重复输出，截断只补缺段。切换 Host、版本或上下文丢失时重新核实。只传当前步骤所需命令和限制，不在 Spec 重抄原生前导。
+按原生入口选定 CLI。首次在**一次工具调用内**分别捕获 `orca skills get orchestration`、`orca skills get orca-cli`（不加 `--json`），在内存定位后再输出。PowerShell 可对行数组 `$g` 用 `$h = $g | Select-String '^#{1,6} '` 的 `LineNumber` 定起止，取 `$g[($a-1)..($b-1)]`。
 
-- 先用 Git、Actions、`gh` 或 Orca 直接查状态，简单问询、确定性检查不另开 Worker。一次收齐同一时点所需字段，在工具内筛选后只回传相关行、完整 SHA、身份、冲突、失败和缺项。保留退出码、证据位置及必要上下文，不能用截断结果证明无问题。唤醒、写入前及版本变化后仍须实时重验。
+- 取两份首个二级标题前的内容及适用完整节，含子节，止于下一同级或更高标题。前者取 `Recipe`、`Safety`、`References`，派发加 `Task spec`，唤醒加 `When Orca wakes you`。后者取 `Start Here`、`Conditional references`，收发加 `Messaging agents`，查树加 `Worktrees`。补齐原生必读节及命中的参考，标题缺失或不唯一先核实，参数不明查 `--help`。
+- 标来源、版本、内容指纹和行号。合并所需区间，减去同版仍可见的完整行，截断只补缺口。无持久变量时在工具内重取对应指南比对指纹。Host、版本、内容变化或覆盖不明时重核。Spec 只传所需命令和限制，不重抄前导。
+- 简单问询、确定性检查直接查 Git、Actions、`gh` 或 Orca。同一决策点先用已有回执和结果，剩余独立只读一次收齐，后续只补缺项或失败项。已知本地 Run 时按需同批执行 `orca orchestration` 的 `run-show --id <id>`、`task-list --run <id>`、`worker-list --run <id>`，各加 `--environment local --json`。
+- 逐项捕获，失败不打断其他查询（PowerShell 先存 `$LASTEXITCODE` 再 `ConvertFrom-Json`）。按 Run、Task、Dispatch 和工作区关联，只回显退出码、错误、证据位置、完整 SHA、匹配数、身份、状态和全部冲突候选。明示缺失、歧义、解析错误和未完分页，不能凭截断或失败判空。
+- 唤醒、竞态、冲突、版本变化或写入前实时重查相关状态，复核适用授权、B、额度、计费与参数。启动后核验本次回执的 Run、Task、Dispatch、工作区及实际 Agent、模型与 Effort。未知只取证上报。
 - 新派发默认使用受监督的 `worker-start`。不得假设支持透传 profile 或环境变量。终端复用不能替代模型、Effort、计费、监督与回执核验。禁止为省输入改全局配置、真实记忆、移除必需工具或绕过审批。多行用 `--spec-file`，保留原文和回执，失败按 [恢复规范](recovery.md) 处理。
 
 ### 派发与交接

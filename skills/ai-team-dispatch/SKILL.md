@@ -8,9 +8,9 @@ description: >-
 
 意图不清先问。Neon 是唯一协调者，交接后只转达结果和决策，未经用户改令不绕行、并发实现或自行接管。
 
-1. 执行 `orca skills get orchestration` 和 `orca skills get orca-cli` 核对当前原生规范。同版指南已在上下文时复用，缺段只补缺段。按动作读必需参考，参数不明查 `--help`。本地筛选完整结果，只回显匹配项、歧义和错误，不贴整表，不发送凭据或敏感信息。
-2. `orca bot list` 实时定位 Neon，缺失即报告，不创建。独立新请求用 `--chat new`，主题含项目和短目标。续接、返修、状态查询用 `orca bot chats --bot <neon>` 核验原 `--chat <chat_id>`，歧义请用户确认。不猜 ID、不重建、不默认走 Home、不关闭或重置活跃会话。
-3. 执行用 `--type handoff`，问询用 `--type question` 并保留执行权。多行用 `--body-file`。保留来源路由、原正文与回执，要求原请求回传。
+1. 按原生入口选 CLI，一次工具调用在内存分别捕获 `orca skills get orchestration` 和 `orca skills get orca-cli`（不加 `--json`）。按实际标题只输出两份首个二级标题前的内容和完整适用节。前者取 `Recipe`、`Safety`、`References`，唤醒加 `When Orca wakes you`。后者取 `Start Here`、`Messaging agents`、`Conditional references`，查树加 `Worktrees`。补齐原生必读节与参考，参数不明查 `--help`。标行号，同 Host、版本和内容指纹只补仍不可见的行，必要时在内存重取比对，变化或不明重核。
+2. 同一决策点独立只读一次收齐，按身份筛选，分项保留退出码、匹配、歧义和错误，只补缺项或失败项。`orca bot list` 实时定位 Neon，缺失即报告，不创建。独立新请求用 `--chat new`，主题含项目和短目标。续接、返修、状态查询用 `orca bot chats --bot <neon>` 核验原 `--chat <chat_id>`，歧义请用户确认。不猜 ID、不重建、不默认走 Home、不关闭或重置活跃会话。
+3. 唤醒、冲突或发送前重核路由和权限。不贴整表，不发送凭据或敏感信息。执行用 `--type handoff`，问询用 `--type question` 并保留执行权。多行用 `--body-file`。保留来源路由、原正文与回执，要求原请求回传。
 4. 投递成功只报实际 Bot、类型、消息 ID、Chat 路由与主题，结束本轮等事件。回执异常先核实是否生效，必要时按原生指引凭原请求 ID 和原输入 `--retry-request`。禁止盲重试、轮询或重复派发。
 
 ## 正文与回传
