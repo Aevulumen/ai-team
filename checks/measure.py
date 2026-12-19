@@ -72,7 +72,17 @@ def count(parts):
     return sum(len(enc.encode_ordinary(p)) for p in parts)
 
 
-old = scenarios(lambda path: subprocess.check_output(["git", "show", f"{BASE}:{path}"], cwd=ROOT).decode())
+def read_baseline(path):
+    obj = f"{BASE}:{path}"
+    try:
+        return subprocess.check_output(["git", "--no-lazy-fetch", "cat-file", "blob", obj], cwd=ROOT).decode()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(
+            f"Cannot read {obj} offline. Git with --no-lazy-fetch and local baseline objects are required."
+        ) from exc
+
+
+old = scenarios(read_baseline)
 new = scenarios(lambda path: (ROOT / path).read_text(encoding="utf8"))
 for action in old:
     before, after = count(old[action]), count(new[action])
