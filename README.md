@@ -15,7 +15,9 @@ Neon 为唯一持久化主控 Bot，其他动态 Worker（统一采用希腊/罗
 
 **v1.6.0 调度规则**见 [模型规范](skills/ai-team/references/models.md)。按子任务难度和当前账户最紧额度窗口动态选择已授权且胜任的模型。任何 Astra/Opus 或新增 Worker 的 `high` 及以上均先询问并获阶段批准，升级和回退同样适用。
 
-项目 → Neon 与 Neon → Worker 按目标、必要上下文、交付验收和权限交接，原会话续接只发增量，新 Worker 接收自包含 Spec。正文及回执使用软目标，整体用量减半是待实测目标。见 [派发入口](skills/ai-team-dispatch/SKILL.md) 和 [工作流](skills/ai-team/references/workflow.md)。
+项目 → Neon 与 Neon → Worker 按目标、必要上下文、交付验收和权限交接。只在保证原会话投递时发增量，可能新启时先过派发门禁并传自包含 Spec。见 [派发入口](skills/ai-team-dispatch/SKILL.md) 和 [工作流](skills/ai-team/references/workflow.md)。
+
+[团队入口](skills/ai-team/SKILL.md) 按动作定位规则。保留受监督派发，常驻说明、技能和引用段落可单独计数。整体用量减半仍待真实请求验证，详见 [输入验证](checks/README.md)。
 
 中大型任务由当次任务的 Neon 统筹拆分与批次，按文件域、功能切面或接口契约逐段派发并及时原子提交。新阶段、已提交或上下文明显膨胀时在阶段边界换新 Worker。Neon 主对话先收口当前事项再推进下一项，独立大型业务任务仍在独立任务 Chat 处理。
 
@@ -35,6 +37,7 @@ Neon 为唯一持久化主控 Bot，其他动态 Worker（统一采用希腊/罗
 ```text
 ai-team/
 ├── README.md                              # 仓库说明、能力状态与安装兼容指引（本文件）
+├── checks/                                # 仅用于仓库内离线验证，不安装到 Bot 或全局配置
 ├── bots/
 │   └── neon/
 │       └── SOUL.md                        # Neon 主控 Bot 的可复用 SOUL 模板
