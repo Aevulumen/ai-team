@@ -4,7 +4,7 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 > **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。
 
-**v1.5.2 开发与修复**：Venus 与 Vulcan 固定常规主选，按 `references/models.md` 核验实时能力与强度，仅在真实限流或额度耗尽时按 `references/recovery.md` 受控切换或保留现场等待。开发遇明确技术瓶颈或高风险疑难点时，先由只读 Astra `medium`（复杂高风险必要时 `high`，需 Codex CLI `>= 0.177.1`）诊断并给出最小修复方案，由常规模型实现。仅在常规模型按方案仍无法突破硬编码瓶颈时，允许 Astra `medium` 局部最小修改，后续派发立即在阶段边界交还常规模型。复杂度本身不触发 Astra，禁止 `ultra` / `persistent`。
+模型、强度、额度分流及派发前确认统一见 [模型规范](models.md)。
 
 ## 角色定义
 
@@ -62,7 +62,6 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 ### 5. Themis（忒弥斯 / 原 `Hydrogen`，工程合理性审查 Worker）— `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证（历史实测主体为原 `Hydrogen`）；其他 Effort 档位待进一步实测
 
 - **运行形态**：按需启动的只读审查 Worker（与 Atlas 及技术审查严格保持独立会话与上下文）
-- **Agent / 模型与动态 Effort**：角色与模型/强度解耦，由 Neon 按审查子任务复杂度、风险与额度自主在 Antigravity `gemini-4-hydrogen`（`low` / `medium` / `high` / `xhigh`）与已确认关闭额外付费环境中的 `claude-sonnet-5-5`（`low` / `medium` / `high`）之间选型；重大架构、安全或核心迁移复核可按需选用 `claude-opus-5-5`（`medium` / `high`，Claude 严格不超过 `high`）。高风险技术审查或疑难判断时，可按 `references/models.md` 引入只读 Astra `medium` / `high`
 - **职责**：
   - 以严格只读模式对目标提交执行独立工程合理性审查（允许不产生仓库文件变更的测试复核）
   - 重点审查：过度防御、过度实现、过度权限、冗杂设计、不必要的抽象与复杂度、易用性与可用性，以及是否符合最小必要实现原则
@@ -73,7 +72,6 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 ### 6. Atlas（阿特拉斯 / 原 `Ops`，CI 分析与合并门禁 Worker）— `gemini-4-hydrogen (medium)` 已实测验证（历史实测主体为原 `Ops`）；低/高档位与 Claude CI 分析待进一步实测
 
 - **运行形态**：按需启动的独立 Worker（无论是否与 Themis 选用同一底层模型，均保持独立职责与独立 Worker 会话上下文；仅按 `references/workflow.md` 的条件复用）
-- **Agent / 模型与动态 Effort**：确定性检查优先 CLI；需启动 Worker 时，由 Neon 按子任务复杂度与额度在 Antigravity `gemini-4-hydrogen` 与已确认关闭额外付费环境中的 `claude-sonnet-5-5` 之间自主选型（常规合并门禁核验优先 `low` / `medium`，一般 CI 分析 `medium`，极复杂构建/集成故障按需 `high`；不引入 DeepSeek 或新供应商）。高风险技术问题或疑难判断时，可按 `references/models.md` 引入只读 Astra `medium` / `high` 协助诊断
 - **职责**：
   - 默认只读核验：获取 GitHub PR、CI、审查与分支保护状态，监控构建、测试与检查结果
   - CI 失败时拉取并分析失败日志与根因（区分业务实现缺失、测试缺陷、环境故障与 CI 配置问题），明确拒绝合并并向 Neon 汇报最小修复建议

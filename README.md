@@ -13,15 +13,17 @@
 
 Neon 为唯一持久化主控 Bot，其他动态 Worker（统一采用希腊/罗马神话角色命名：Venus 前端开发、Vulcan 核心/后端开发、Themis 工程合理性审查、Atlas CI 与合并门禁）按需通过 Orca 原生 Orchestration 启动，任务完成后允许自动释放。不接入 DeepSeek，不新增持久化角色或单独设立 Astra 角色，不引入新模型供应商或额外付费订阅。
 
-**v1.5.2 开发调度**：Venus 常规固定 `antigravity` / `gemini-4-neon`，Vulcan 常规固定 `codex` / `gpt-6.2-sol`。仅真实限流或额度耗尽时按 `recovery.md` 受控切换或保留现场等待。明确技术瓶颈或高风险疑难点先由只读 Astra `medium`（复杂高风险必要时 `high`）诊断并给出最小修复方案，由角色常规模型实现。仅常规模型按方案仍无法突破的硬编码瓶颈才允许 Astra `medium` 局部最小修改，后续派发立即在阶段边界回归常规模型。复杂度本身不触发 Astra，派发前按 `models.md` 核验强度，禁用 `ultra` / `persistent`。
+**v1.6.0 调度规则**见 [模型规范](skills/ai-team/references/models.md)。按子任务难度和当前账户最紧额度窗口动态选择已授权且胜任的模型。任何 Astra/Opus 或新增 Worker 的 `high` 及以上均先询问并获阶段批准，升级和回退同样适用。
+
+项目 → Neon 与 Neon → Worker 按目标、必要上下文、交付验收和权限交接，原会话续接只发增量，新 Worker 接收自包含 Spec。正文及回执使用软目标，整体用量减半是待实测目标。见 [派发入口](skills/ai-team-dispatch/SKILL.md) 和 [工作流](skills/ai-team/references/workflow.md)。
 
 中大型任务由当次任务的 Neon 统筹拆分与批次，按文件域、功能切面或接口契约逐段派发并及时原子提交。新阶段、已提交或上下文明显膨胀时在阶段边界换新 Worker。Neon 主对话先收口当前事项再推进下一项，独立大型业务任务仍在独立任务 Chat 处理。
 
 | 角色 | 运行形态 | Agent / 模型 / 推理强度 | 核心职责 | 当前状态 |
 | --- | --- | --- | --- | --- |
 | **Neon** | 持久化主控 Bot | Antigravity / `gemini-4-neon`（稳态，以实际模型目录为准） / `high` | 唯一项目协调者、需求分析与规划（规划与执行分离）、架构设计、UI/UX 方案与视觉验收把关、任务拆分与动态成员调度（在授权业务任务内按角色规则决定模型与 Effort）、审查研判、最终验收、合并后按授权更新本地/部署/清理、知识维护；**不亲自编写前端业务代码**，前端改动（含 L1/L2 小改）默认派发 Venus | 核心协调、事件/Deadline 唤醒、零 `Needs you` 自动交付及合并后本地收尾闭环已实测验证（`high` 稳态） |
-| **Venus**（新增） | 按需动态前端 Worker | 常规固定 `antigravity` / `gemini-4-neon`（`medium` / `high`，极简样式微调可用 `low`） | 前端开发、UI/UX 页面/组件/样式/交互实现、前端测试/构建、按审查与 CI 故障分析修复前端缺陷及阶段性原子提交（仅上下文轻量且紧密连续时可同参数复用） | **待实测**：Astra、Gemini 等模型作为 Venus 的写操作与各档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同 |
-| **Vulcan**（原 Sol） | 按需动态核心/后端 Worker | 常规固定 `codex` / `gpt-6.2-sol`（`medium`，复杂后端可先升 `high`） | 核心代码、后端与复杂业务逻辑开发、单元测试、阶段性原子提交、按审查与 Atlas CI 分析修复缺陷（仅上下文轻量且紧密连续时可同参数复用） | `gpt-6.2-sol`：`medium` 已验证（历史实测主体为原 Sol），`low`/`high`/`xhigh`/`max` 档位待进一步实测；`gpt-6.3-astra`：`high` 最小只读探针已验，写操作与复杂架构实战待实测（`ultra`/`persistent` 禁用）；Claude 5.5：`medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high` 档位待进一步实测（不支持 `xhigh` 及以上） |
+| **Venus**（新增） | 按需动态前端 Worker | 常用 `gemini-4-neon`，按模型规范选择合规备选 | 前端开发、UI/UX 页面/组件/样式/交互实现、前端测试/构建、按审查与 CI 故障分析修复前端缺陷及阶段性原子提交（仅上下文轻量且紧密连续时可同参数复用） | **待实测**：Astra、Gemini 等模型作为 Venus 的写操作与各档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同 |
+| **Vulcan**（原 Sol） | 按需动态核心/后端 Worker | 常用 `gpt-6.2-sol`，按模型规范选择合规备选 | 核心代码、后端与复杂业务逻辑开发、单元测试、阶段性原子提交、按审查与 Atlas CI 分析修复缺陷（仅上下文轻量且紧密连续时可同参数复用） | `gpt-6.2-sol`：`medium` 已验证（历史实测主体为原 Sol），`low`/`high`/`xhigh`/`max` 档位待进一步实测；`gpt-6.3-astra`：`high` 最小只读探针已验，写操作与复杂架构实战待实测（`ultra`/`persistent` 禁用）；Claude 5.5：`medium` 最小只读探针已验（单机授权不跨机泛化），写代码运行态及 `low`/`high` 档位待进一步实测（不支持 `xhigh` 及以上） |
 | **GitHub Codex Code Review / 本地技术审查** | 外部 PR 或无 PR 本地审查 | PR 轨用 GitHub Codex Code Review；无 PR 轨支持异构独立 Worker 或本地 `codex -s read-only review`（默认单技术审查员，仅重大风险、结论争议或确有明确质量收益时加第二视角） | 技术正确性、代码实现与质量、业务逻辑与潜在 Bug、需求完成度、安全/数据一致性/回归风险审查 | PR 有发现与 Clean Pass、本地 `codex -s read-only review` 已实测；无 PR 真实远端交付待实测 |
 | **Themis**（原 Hydrogen） | 按需只读 Worker | 动态选型 Antigravity `gemini-4-hydrogen`（`low`–`xhigh`）或 `claude-sonnet-5-5`（`low`–`high`）；重大架构/安全复核按需选 `claude-opus-5-5`（`medium`/`high`），高风险技术审查或疑难判断可引入只读 Astra | 工程合理性只读审查（过度防御/实现/权限、冗杂设计、不必要抽象与复杂度、易用性与最小必要实现），与技术审查互补并按需复核误报 | `gemini-4-hydrogen (medium)` 与 `claude-sonnet-5-5 / opus-5-5 (medium)` 只读探针已验证（历史实测主体为原 Hydrogen）；其余 Effort 档位待进一步实测 |
 | **Atlas**（原 Ops） | 按需独立 Worker | 确定性检查优先 Actions/`gh`/Orca CLI；需 Worker 时动态选型 `gemini-4-hydrogen` 或 `claude-sonnet-5-5`（常规门禁 `low`/`medium`，复杂 CI 分析 `medium`/`high`；与 Themis 独立会话），高风险技术问题或疑难判断可引入只读 Astra | PR/CI 状态获取、CI 失败日志分析上报、负向拦截、6 项全门禁核验（含软门禁说明）与 `--match-head-commit` 授权安全合并（禁用 `--admin`） | `gemini-4-hydrogen (medium)` 已实测验证（历史实测主体为原 Ops）；低/高档位与 Claude CI 分析待进一步实测 |
@@ -41,7 +43,7 @@ ai-team/
     │   ├── SKILL.md                       # Neon Bot 专属团队协作规范入口（按需加载下述参考文档）
     │   └── references/
     │       ├── roles.md                   # 角色分工、默认基线与能力验证状态
-    │       ├── models.md                  # 开发角色固定主选、非开发角色按需选型、Astra 只读协作、阶段交接与手动模型池巡检升级流程
+    │       ├── models.md                  # 动态选型、额度与派发确认、手动模型池巡检升级
     │       ├── capabilities.md            # 11 项独立能力目录（含手动模型池巡检与受控升级）、组合防外溢边界与本地直办分流
     │       ├── git.md                     # 阶段性原子提交、完整 Commit Message 规范与四类合并策略适配
     │       ├── workflow.md                # 规划门禁、L1–L4、三种交付模式、小粒度拆派、交接、主对话收口与清理
@@ -118,9 +120,9 @@ ai-team/
 1. 将仓库克隆到 <path-to-ai-team>，并切换到 <version-or-main>。
 2. 先把既有 <neon-bot-home> 下的 SOUL.md 与 skills/ai-team/ 备份到 Bot 主目录及 Orca 技能扫描目录之外的独立备份目录，再同步仓库的 bots/neon/SOUL.md 与 skills/ai-team/。不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
 3. 按当前系统为 Codex 与 Antigravity 创建全局 ai-team-dispatch 链接，指向 <path-to-ai-team>/skills/ai-team-dispatch：Windows 下 Codex 用 Junction、Antigravity 用 SymbolicLink；macOS / Linux 用 ln -s。创建前确认目标路径无非预期冲突，不得触碰 CC Switch 的任何目录与链接。
-4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。开发主选遭遇真实限流或额度耗尽时按 `recovery.md` 处理。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
+4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。启动 Worker 前按 `models.md` 核验额度、计费与需询问门禁；真实限流或额度耗尽按 `recovery.md` 处理。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
 5. 全程不得执行 git push、打 tag 或其他远程写操作；遇到权限或登录问题请停止并告知我。
-6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5，并把我的个人偏好写入 MEMORY.md。
+6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5；Opus 探针与派发仍按 `models.md` 的阶段批准执行，并把我的个人偏好写入 MEMORY.md。
 ```
 
 > [!NOTE]

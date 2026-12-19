@@ -16,7 +16,7 @@
 | `deploy` | 项目部署 | 严格按 `workflow.md` 项目级部署门禁执行（目标项目仓库 `AGENTS.md` / `docs/ai/` 中满足 7 项要素的有效部署规范，如 `docs/ai/DEPLOY.md`，不强制限定单一文件名）并获对应环境授权及完成健康检查 | 无满足 7 项要素的有效项目部署规范或无对应环境授权时严禁部署；不得以进程启动冒充部署成功 |
 | `cleanup` | 资源清理 | 严格按 `workflow.md` 限定仓库、资源类型、安全门禁与幂等规则清理 | 严禁 Worktree 使用 `--force`、严禁未通过全部 10 项门禁泛化 `git branch -D`、严禁触碰保护资源或超范围删除 |
 | `full-delivery` | 完整团队交付 | 按 L1–L4 与选定项目交付模式自动串联已授权全流程 | 仍受各阶段门禁、授权范围与保护红线约束 |
-| `model-update` | 团队模型池巡检与受控升级 | 仅由用户手动触发（不设后台定时轮询或自动静默更新），明确区分两种子模式：① **只读巡检与升级提案（默认）**：严格只读，执行 `orca agent models --agent <agent> --json`、`agy models` 及按需一次 `agy usage --json`，比对当前 `models.md` / `roles.md`，输出结构化差异清单、角色映射建议、计费边界确认项及 Neon 界面主模型切换提示，不修改任何配置；② **授权探针与配置同步**：获用户明确批准目标模型名单并独立确认零额外付费边界（须先人工确认 Antigravity `Use AI Credits` 已关闭，单机/单账户确认不跨机泛化）后，对新纳入模型执行最小只读探针（核验 `requested == effective`、`--effort` 边界及 Antigravity 额度组归属；额度组变化仅作归属佐证、不作零额外付费的独立证明，任一证据无法核实即暂缓/停止纳入）；配置 Worktree 修改、本地 `main` `ff-only` 合入与 Neon 生效同步须各自具备明确且仍有效的授权（仅批准探针不含写配置、合入或同步权限），且合入与同步仅在针对同一最终 `HEAD` SHA 的完整累计独立只读审查 `PASS` 及非破坏性门禁满足后执行，缺失即停止并保留现场，链路为 `ff-only` 合入 → 备份并单向同步至 Neon → SHA-256 与冷启动验真（远程推送与版本标签仍须单独正式授权） | **仅请求模型巡检时严禁修改仓库或全局配置、派发写操作 Worker 或执行同步/推送**；严禁未经用户明确确认擅自替换/启用新模型、绕过只读探针、开启 Antigravity `Use AI Credits` 额外付费、擅自修改 `SOUL.md` 或绕过审查推送远端 |
+| `model-update` | 团队模型池巡检与受控升级 | 仅由用户手动触发（不设后台定时轮询或自动静默更新），明确区分两种子模式：① **只读巡检与升级提案（默认）**：严格只读，执行 `orca agent models --agent <agent> --json`、`agy models` 及按需一次 `agy usage --json`，比对当前 `models.md` / `roles.md`，输出结构化差异清单、角色映射建议、计费边界确认项及 Neon 界面主模型切换提示，不修改任何配置；② **授权探针与配置同步**：获用户明确批准目标模型名单并独立确认零额外付费边界（须先人工确认 Antigravity `Use AI Credits` 已关闭，单机/单账户确认不跨机泛化）后，按 [模型规范](models.md) 对新纳入模型执行最小只读探针（核验 `requested == effective`、`--effort` 边界及 Antigravity 额度组归属；额度组变化仅作归属佐证、不作零额外付费的独立证明，任一证据无法核实即暂缓/停止纳入）；配置 Worktree 修改、本地 `main` `ff-only` 合入与 Neon 生效同步须各自具备明确且仍有效的授权（仅批准探针不含写配置、合入或同步权限），且合入与同步仅在针对同一最终 `HEAD` SHA 的完整累计独立只读审查 `PASS` 及非破坏性门禁满足后执行，缺失即停止并保留现场，链路为 `ff-only` 合入 → 备份并单向同步至 Neon → SHA-256 与冷启动验真（远程推送与版本标签仍须单独正式授权） | **仅请求模型巡检时严禁修改仓库或全局配置、派发写操作 Worker 或执行同步/推送**；严禁未经用户明确确认擅自替换/启用新模型、绕过只读探针、开启 Antigravity `Use AI Credits` 额外付费、擅自修改 `SOUL.md` 或绕过审查推送远端 |
 
 ## 二、组合调用与防外溢原则
 
@@ -30,7 +30,7 @@
    - 仅请求开发提交时不得自动推送、建 PR、合并或部署；
    - 组合任务完成后立即收口并汇报，不顺手推进未请求的后续环节。
 4. **前后端组合（`frontend` + `develop`）的协同与 Worktree 边界**：
-   - Venus 前端常规开发与修复固定 `antigravity` / `gemini-4-neon`（`medium` / `high`，极简样式微调可用 `low`）。Vulcan 核心/后端常规开发与修复固定 `codex` / `gpt-6.2-sol`（`medium`，复杂后端可先升 `high`）。仅真实限流或耗尽按 `references/recovery.md` 受控恢复，明确技术瓶颈或高风险疑难点按 `references/models.md` 走 Astra 只读诊断与开发攻坚交接。所有前端业务代码改动均默认派发 Venus 在独立开发 Worktree 执行，Neon 负责规划、UI/UX 方案评审、调度与视觉/功能验收把关。
+   - Venus 前端与 Vulcan 核心/后端开发按 [模型规范](models.md) 选型与审批。所有前端业务代码改动均默认派发 Venus 在独立开发 Worktree 执行，Neon 负责规划、UI/UX 方案评审、调度与视觉/功能验收把关。
    - **默认模式（单分支串行）**：Venus 与 Vulcan 共用同一独立开发 Worktree 与本地任务分支，由 Neon 提前明确文件/模块与接口契约边界并严格串行调度，严禁并发写入同一 Worktree、严禁触碰主分支。
    - **并行模式（大任务隔离）**：为 Venus 与 Vulcan 各自创建独立的前端与后端开发 Worktree（可分别绑定独立子分支，绝不共用同一 Worktree 并发写入），锁定共享文件唯一修改权与 API 契约，各自独立提交后由 Neon 调度集成、联调与统一交付。
    - **验证状态**：历史已验证的单分支串行协同由 Neon 兼任前端 + `gpt-6.2-sol (medium)` 实测完成；`Venus`（含 `gpt-6.3-astra` 与 `gemini-4-neon`）动态 Worker 写操作运行态及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同待实测。
