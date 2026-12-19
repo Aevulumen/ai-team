@@ -1,0 +1,11 @@
+# Offline test fixture only. Never copy into the active Codex home.
+developer_instructions = "AI_TEAM_SYNTHETIC_PROFILE_MARKER"
+
+[features]
+memories = true
+apps = false
+multi_agent = false
+
+[memories]
+use_memories = true
+generate_memories = false

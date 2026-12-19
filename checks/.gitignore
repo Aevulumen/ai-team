@@ -1,0 +1,5 @@
+# Local Codex debug prompt-input output when this directory is CODEX_HOME.
+/.sandbox/*.log
+/.sandbox_migration
+/installation_id
+/skills/.system/
