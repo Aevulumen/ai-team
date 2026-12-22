@@ -4,13 +4,13 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 
 > **角色命名说明（v1.3.0）**：四类动态 Worker 统一采用希腊/罗马神话角色名——**Venus**（维纳斯，新增前端开发 Worker）、**Vulcan**（伏尔甘，原 `Sol`）、**Themis**（忒弥斯，原 `Hydrogen`）、**Atlas**（阿特拉斯，原 `Ops`）。**仅更改角色名，不改变任何 Orca/CLI 底层模型 ID**（`gemini-4-neon`、`gemini-4-hydrogen`、`claude-sonnet-5-5`、`claude-opus-5-5`、`gpt-6.2-sol` 及 `@codex review`、`codex -s read-only review` 保持原样）；历史实测记录沿用原模型 ID 并如实注明实测主体，不因改名而新增或夸大已验证能力。
 
-**v1.5.2 开发与修复**：Venus 与 Vulcan 固定常规主选，按 `references/models.md` 核验实时能力与强度，仅在真实限流或额度耗尽时按 `references/recovery.md` 受控切换或保留现场等待。开发遇明确技术瓶颈或高风险疑难点时，先由只读 Astra `medium`（复杂高风险必要时 `high`，需 Codex CLI `>= 0.177.1`）诊断并给出最小修复方案，由常规模型实现。仅在常规模型按方案仍无法突破硬编码瓶颈时，允许 Astra `medium` 局部最小修改，后续派发立即在阶段边界交还常规模型。复杂度本身不触发 Astra，禁止 `ultra` / `persistent`。
+**开发与修复**：Venus 与 Vulcan 固定常规主选，按 `references/models.md` 核验实时能力与强度，仅在真实限流或额度耗尽时按 `references/recovery.md` 受控切换或保留现场等待。开发遇明确技术瓶颈或高风险疑难点时，先由只读 Astra `medium`（复杂高风险必要时 `high`，需 Codex CLI `>= 0.177.1`）诊断并给出最小修复方案，由常规模型实现。仅在常规模型按方案仍无法突破硬编码瓶颈时，允许 Astra `medium` 局部最小修改，后续派发立即在阶段边界交还常规模型。复杂度本身不触发 Astra，禁止 `ultra` / `persistent`。
 
 ## 角色定义
 
 ### 1. Neon（唯一协调者 / 架构规划 / UI/UX 方案与验收把关）— 核心协调、事件唤醒、零 `Needs you` 自动交付及合并后本地收尾闭环已实测验证；拆分出 Venus 后的 `Venus + Vulcan` 协同与测试/生产环境部署待实测
 
-- **运行形态**：唯一持久化主控 Bot（在已获业务任务授权范围内，自主决定任务分级、成员调度及 `references/models.md` 允许的模型与 Effort，无需为常规选型逐次请示用户）
+- **运行形态**：唯一持久化主控 Bot（在已获业务任务授权范围内，自主决定任务分级、成员调度及 `references/models.md` 允许的模型与 Effort，派发须遵守 `references/models.md` 的现行 B 阶段审批要求）
 - **Agent**：Antigravity
 - **Model**：`gemini-4-neon`（保持稳态，以当前运行环境的实际模型目录为准）
 - **Effort**：`high`（稳态，已验证）
@@ -34,10 +34,10 @@ Neon 为唯一持久化主控 Bot；其余前端开发（Venus）、核心/后�
 - **协同方式**：默认与 Vulcan 共用同一开发 Worktree 与任务分支并由 Neon 严格串行调度；大任务并行模式使用独立前端开发 Worktree（可绑定独立子分支，绝不与 Vulcan 共用同一 Worktree 并发写入，见 `references/workflow.md`）；严禁触碰主分支、合并或部署。
 - **验证状态（诚实边界）**：此前已验证的单分支前后端串行协同，是由 **Neon 兼任前端 + `gpt-6.2-sol (medium)`** 实测完成的，**并非 Venus 拆分后的形态**；`Venus`（含 `gpt-6.3-astra` 与 `gemini-4-neon`）动态 Worker 写操作运行态、各 Effort 档位，以及 `Venus + Vulcan` 单分支串行与多 Worktree 并行协同均**待实测**，完成实测前严禁宣称已验证。
 
-### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；动态 Effort 高低档位、Claude 写代码运行态及 `gpt-6.3-astra` 写操作与复杂架构实战待进一步实测
+### 3. Vulcan（伏尔甘 / 原 `Sol`，核心与后端开发 Worker）— `gpt-6.2-sol (medium)` 已验证（历史实测主体为原 `Sol`）；新默认 `high` 与其他待验证 Effort 档位、Claude 写代码运行态及 `gpt-6.3-astra` 写操作与复杂架构实战待进一步实测
 
 - **运行形态**：按需启动的独立 Worker，按 `references/workflow.md` 仅在同参数、上下文轻量且紧密连续时复用，阶段边界按规则新启并交接
-- **Agent / 模型与 Effort**：常规开发与修复固定 `codex` / `gpt-6.2-sol`，常规 `medium`，复杂后端可先升 `high`
+- **Agent / 模型与 Effort**：常规开发与修复固定 `codex` / `gpt-6.2-sol`，以 `high` 起步；极难子任务按 `references/models.md` 受控使用 `xhigh` / `max`，`ultra` 禁止团队调度
 - **职责**：
   - 承担核心代码、后端与复杂业务逻辑及主要功能实现
   - 编写并执行必要的单元测试与回归验证，并严格按 `references/git.md` 完成阶段性原子提交
