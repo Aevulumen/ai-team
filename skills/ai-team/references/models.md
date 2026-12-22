@@ -44,7 +44,7 @@ Neon 在既有订阅额度内按角色规则选择模型与 Effort。Venus 与 V
 
 ### 3. 开发角色固定主选与其他角色按需选型
 
-Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责（**不亲自编写前端业务代码**）。在业务授权范围内，Neon 自主决定角色允许的 Effort、Themis 与 Atlas 的按需选型以及审查和诊断派发。新增 Worker 使用 `high` 及以上以及任何 Astra/Opus 派发，均须按 Neon `SOUL.md` 的 B 流程先取得当阶段批准，重试、升级与回退同样适用。Venus 与 Vulcan 遵守固定主选、真实限流或耗尽恢复规则和上述 Astra 攻坚交接。
+Neon 保持 `gemini-4-neon (high)` 稳态并承担唯一项目经理职责（**不亲自编写前端业务代码**）。在业务授权范围内，Neon 自主决定角色允许的 Effort、Themis 与 Atlas 的按需选型以及审查和诊断派发。主人已按策略 B 常规放行 `gpt-6.2-sol high`。任何 Astra/Opus 派发、其他模型新增 Worker 的 `high` 及以上和 `gpt-6.2-sol` 的 `xhigh` 及以上，均须先按 Neon `SOUL.md` 的 B 流程询问并获当阶段授权，重试、升级与回退同样适用。不切账号、不开额外付费。Venus 与 Vulcan 遵守固定主选、真实限流或耗尽恢复规则和上述 Astra 攻坚交接。
 
 | 角色 / 能力 | 主选 / 常用模型 | 动态自主选型与替代范围 | 子任务 Effort 推荐参考 | 使用原则 |
 | --- | --- | --- | --- | --- |
