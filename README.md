@@ -87,23 +87,30 @@ ai-team/
 
 ## 启用、跨电脑安装与日常使用
 
-本仓库仅作为团队配置的权威版本源，不会自动修改运行中的 Bot 或全局配置。现有环境回退前先完成独立审查并核对活动任务，备份现有 Neon 的 10 份团队技能文件、共享源的 `ai-team-dispatch/SKILL.md` 与现用 `SOUL.md`，记录文件 SHA-256 以及全局链接和 Orca 镜像的类型与目标。现有环境安装仅同步两套技能，保留现用 `SOUL.md` 并核验其 SHA-256。以下为新环境安装指引。
+本仓库仅作为团队配置的权威版本源。**现有环境回退**须先完成独立审查并核对活动任务。备份 Neon 当前的 10 份团队技能、共享源当前的 `ai-team-dispatch/SKILL.md` 与当前生效的 `SOUL.md`，记录全局链接和 Orca 镜像的类型与目标，逐文件比对备份与原件的 SHA-256。备份须放在 Orca 与所有代理的技能扫描根目录之外，Windows 可在 `C:/Users/YJS/.orca/backups/` 下新建目录。禁止把备份放入 Bot 技能目录或手工写入 Orca 自动镜像。现有环境仅同步两套技能，保留当前生效的 `SOUL.md` 并核验回退前后的 SHA-256 一致。以下为新环境安装指引。
 
-- **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`（同步前先将既有配置备份至 Orca 技能扫描目录之外的独立备份目录）。
+- **Neon Bot 角色配置**：新环境经用户确认后，从下方已审查的配置提交取 `bots/neon/SOUL.md`，安装到对应 Bot 主目录的 `SOUL.md`。`v1.5.2` 仅提供 11 份技能文件的基线。
 - **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录，且**不要直接编辑 Orca 自动生成的 `.agents/skills/` 或 `.claude/skills/`**），由 Orca 在新会话启动时自动为该 Bot 链接。
 - **跨项目全局调用入口（`ai-team-dispatch`）**：供普通项目聊天中的 Codex、Antigravity 等智能体调用 Neon，不复制 `ai-team` 的内部调度规则。仅安装 `ai-team-dispatch` 至全局，两个客户端共用本仓库 `skills/ai-team-dispatch/` 作为唯一版本化配置源，避免多份副本漂移；**CC Switch 原有 Skill 管理方式、目录及链接保持不变**，不将 `ai-team-dispatch` 拷贝进 CC Switch 目录。
 
 ### 跨电脑快速安装清单（Windows / macOS / Linux）
 
 1. **前置准备**：安装 Orca（若需使用“仅删 Worktree、保留分支”清理能力，须核验当前 Orca CLI 与目标 Host 支持省略 `--delete-branch` 时默认保留本地分支）、Git、GitHub CLI（执行 `gh auth login` 登录）及对应客户端（Antigravity / Codex），并在 Orca 中创建或确认唯一的持久化主控 Bot（Neon）。
-2. **获取配置源**：在目标机器克隆本仓库至独立配置目录（例如 `<path-to-ai-team>`），检出上方完整 SHA 对应的 `v1.5.2` 技能基线，或已通过独立审查且技能内容与之完全一致的回退提交。
-3. **部署 Neon Bot 配置（先备份再同步）**：
-   - 将既有 Bot 主目录下的 `SOUL.md` 与 `skills/ai-team/` 备份至 Bot 主目录之外；
-   - 复制本仓库 `bots/neon/SOUL.md` 至 `<neon-bot-home>/SOUL.md`，复制 `skills/ai-team/` 至 `<neon-bot-home>/skills/ai-team/`（切勿覆盖 `MEMORY.md`、`bot.json`、`AGENTS.md` 或手改 `.agents/skills` / `.claude/skills`）。
+2. **获取并核对配置源**：从包含该提交及 `v1.5.2` 标签的仓库克隆到独立配置目录 `<path-to-ai-team>`，进入该目录。将 `REVIEWED_SHA` 替换为用户确认已通过独立累计审查的完整回退提交 SHA。逐条执行，命令失败、提交或标签无法取得、校验不符时先停。
+
+   ```sh
+   git rev-parse --verify "v1.5.2^{commit}"
+   git diff --exit-code bbf52d95c1c4b23c1546bfe87034d03823916acb REVIEWED_SHA -- skills/ai-team skills/ai-team-dispatch
+   git rev-parse --verify "REVIEWED_SHA:bots/neon/SOUL.md"
+   git show "REVIEWED_SHA:bots/neon/SOUL.md"
+   ```
+
+   标签须解析为上方完整基线 SHA，技能目录须无差异。SOUL 的 blob 须为 `55762d23397e98e26a6ab39edb0c1d114b044fa1`，并核对正文明确要求任何 Astra/Opus 或新增 Worker 的 `high` 及以上均先按 B 询问并取得当阶段批准，且禁止切换账号、开启额外付费和绕过审查。然后执行 `git switch --detach REVIEWED_SHA`，用 `git rev-parse HEAD` 核对完整 SHA，并用 `git status --porcelain` 确认配置源洁净。整个安装从这一已审查的检出目录取文件。
+3. **部署 Neon Bot 配置（先备份再同步）**：如目标已有配置，按上方备份要求办理。新环境将这次已核验的 `bots/neon/SOUL.md` 复制到 `<neon-bot-home>/SOUL.md`，用 SHA-256 核对源与目标一致；已在运行的 AI Team 回退时保留当前生效的 SOUL。将同一检出目录的 `skills/ai-team/` 复制到 `<neon-bot-home>/skills/ai-team/`。禁止从历史标签读取或复制 SOUL，禁止覆盖 `MEMORY.md`、`bot.json`、`AGENTS.md` 或手改 `.agents/skills` / `.claude/skills`。
 4. **链接全局 `ai-team-dispatch`**：
    - **Windows**：按下方「Windows 环境下 `ai-team-dispatch` 安装与兼容性说明」分别为 Codex（`Junction`）与 Antigravity（`SymbolicLink`）创建链接；
    - **macOS / Linux**：先确保父目录存在（`mkdir -p ~/.codex/skills ~/.gemini/config/skills`），确认目标路径无非预期冲突后，分别为 Codex（`~/.codex/skills/ai-team-dispatch`）与 Antigravity（`~/.gemini/config/skills/ai-team-dispatch`）创建指向 `<path-to-ai-team>/skills/ai-team-dispatch` 的目录符号链接（`ln -s`）。
-5. **冷启动核验**：在 Neon 新建只读会话确认 `SOUL.md` 与可用技能列表中的 `ai-team` 已直接加载；在任意业务项目分别新建 Codex / Antigravity 会话确认可用技能列表直接包含 `ai-team-dispatch` 且不含完整 `ai-team`。
+5. **冷启动核验**：在 Neon 新建只读会话确认实际加载的 `SOUL.md` 包含上述阶段审批条款，且可用技能列表中的 `ai-team` 已直接加载；在任意业务项目分别新建 Codex / Antigravity 会话确认可用技能列表直接包含 `ai-team-dispatch` 且不含完整 `ai-team`。
 6. **接入正式业务项目**：在目标业务仓库补充 `AGENTS.md` 与 `docs/ai/`（含项目背景、待办、开发日志及满足 7 项要素的 `DEPLOY.md`），建议在远端仓库开启服务端 Branch Protection / Rulesets 与 Required Status Checks，再按需在项目聊天中显式呼叫 AI Team / Neon 项目经理启动独立任务。
 
 ### 交给 AI 一键初始化（新电脑快速部署）
@@ -120,12 +127,12 @@ ai-team/
 #### 可直接复制交给 AI 的指令模板
 
 ```text
-请按 <repo-url> 仓库的 README 完成本机 AI Team 一次性初始化与验真：
+请按 <repo-url> 仓库的 README 完成本机 AI Team 一次性初始化与验真，已通过独立累计审查的完整回退提交为 <reviewed-sha>。
 
-1. 将仓库克隆到 <path-to-ai-team>，并检出 README 指定的 v1.5.2 技能基线或已经独立审查通过的对应回退提交。
-2. 先把既有 <neon-bot-home> 下的 SOUL.md 与 skills/ai-team/ 备份到 Bot 主目录及 Orca 技能扫描目录之外的独立备份目录，再同步仓库的 bots/neon/SOUL.md 与 skills/ai-team/。不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
+1. 克隆包含该提交与 v1.5.2 标签的仓库到 <path-to-ai-team>。按「跨电脑快速安装清单」第 2 步逐项验证标签 SHA、11 份技能与标签一致，以及 <reviewed-sha> 中现行 SOUL 的 blob 和阶段审批条款。通过后只检出 <reviewed-sha>；缺少对象或核验失败就停。
+2. 如目标已有配置，按上方现有环境要求先备份文件与链接元数据并核对 SHA-256。新环境从已审查的检出目录复制 bots/neon/SOUL.md 到 <neon-bot-home>/SOUL.md，校验源与目标 SHA-256 一致；已在运行的 AI Team 回退时保留原有生效 SOUL。只从该检出目录同步 skills/ai-team/。不得使用历史标签的 SOUL，不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
 3. 按当前系统为 Codex 与 Antigravity 创建全局 ai-team-dispatch 链接，指向 <path-to-ai-team>/skills/ai-team-dispatch：Windows 下 Codex 用 Junction、Antigravity 用 SymbolicLink；macOS / Linux 用 ln -s。创建前确认目标路径无非预期冲突，不得触碰 CC Switch 的任何目录与链接。
-4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。启动 Worker 前按 `models.md` 核验额度和计费，并执行本 README 所列现行 B 确认要求；真实限流或额度耗尽按 `recovery.md` 处理。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
+4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。启动 Worker 前按 `models.md` 核验额度和计费，并执行本 README 所列现行 B 确认要求；真实限流或额度耗尽按 `recovery.md` 处理。再做冷启动验证：Neon 会话从生效 SOUL.md 读到上述阶段审批条款并已加载 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
 5. 全程不得执行 git push、打 tag 或其他远程写操作；遇到权限或登录问题请停止并告知我。
 6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5；Opus 探针与派发仍按本 README 所列现行 B 确认要求取得当阶段批准，并把我的个人偏好写入 MEMORY.md。
 ```
