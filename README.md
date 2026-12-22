@@ -2,6 +2,8 @@
 
 可跨项目复用的 AI 软件开发团队配置仓库，独立于具体业务项目仓库与 Orca 内部运行时数据维护。
 
+> **v1.7.0 已废弃。** 当前技能回退基线为 `v1.5.2`，完整提交 SHA 为 `bbf52d95c1c4b23c1546bfe87034d03823916acb`。
+
 ## 设计原则
 
 - **最小必要实现**：仅保留跨项目通用的团队角色、协作流、审查、权限、恢复与持久化规范，避免冗余模板。
@@ -13,11 +15,11 @@
 
 Neon 为唯一持久化主控 Bot，其他动态 Worker（统一采用希腊/罗马神话角色命名：Venus 前端开发、Vulcan 核心/后端开发、Themis 工程合理性审查、Atlas CI 与合并门禁）按需通过 Orca 原生 Orchestration 启动，任务完成后允许自动释放。不接入 DeepSeek，不新增持久化角色或单独设立 Astra 角色，不引入新模型供应商或额外付费订阅。
 
-**v1.6.0 调度规则**见 [模型规范](skills/ai-team/references/models.md)。按子任务难度和当前账户最紧额度窗口动态选择已授权且胜任的模型。任何 Astra/Opus 或新增 Worker 的 `high` 及以上均先询问并获阶段批准，升级和回退同样适用。
+**v1.5.2 调度规则**见 [模型规范](skills/ai-team/references/models.md)。Venus 和 Vulcan 的常规开发主选分别为 `gemini-4-neon` 和 `gpt-6.2-sol`。正在使用的 Neon `SOUL.md` 或主人现行权限、计费与审查要求更严格时，继续优先适用。所有 Astra/Opus 派发和新增 Worker 的 `high` 及以上档位均须按 B 先询问并取得当阶段批准，重试、升级和回退同样适用。
 
-项目 → Neon 与 Neon → Worker 按目标、必要上下文、交付验收和权限交接。只在保证原会话投递时发增量，可能新启时先过派发门禁并传自包含 Spec。见 [派发入口](skills/ai-team-dispatch/SKILL.md) 和 [工作流](skills/ai-team/references/workflow.md)。
+项目 → Neon 与 Neon → Worker 的入口见 [派发入口](skills/ai-team-dispatch/SKILL.md) 和 [工作流](skills/ai-team/references/workflow.md)。回退撤回 v1.6.0 的续接防护（`44347651d6f8c9886694a7f4975744b062f0d1af`）。Orca 原生 `send` 的续接可能返回 `follow_up`、`reopened` 或 `started_fresh`。仅在当前 Host 和原生命令参数能保证投递原会话、未命中时拒绝的情况下发送增量。可能新启或重开时，先核验有效模型、档位、额度、计费及权限，履行适用的 B 确认，再按原生指南显式派发并传入自包含 Spec。
 
-[团队入口](skills/ai-team/SKILL.md) 按动作定位规则。保留受监督派发，常驻说明、技能和引用段落可单独计数。整体用量减半仍待真实请求验证，详见 [输入验证](checks/README.md)。
+[团队入口](skills/ai-team/SKILL.md) 提供角色、工作流与参考文档索引。v1.7.0 的常驻说明、技能与引用段落的历史离线计量及验证边界见 [输入验证](checks/README.md)。
 
 中大型任务由当次任务的 Neon 统筹拆分与批次，按文件域、功能切面或接口契约逐段派发并及时原子提交。新阶段、已提交或上下文明显膨胀时在阶段边界换新 Worker。Neon 主对话先收口当前事项再推进下一项，独立大型业务任务仍在独立任务 Chat 处理。
 
@@ -46,7 +48,7 @@ ai-team/
     │   ├── SKILL.md                       # Neon Bot 专属团队协作规范入口（按需加载下述参考文档）
     │   └── references/
     │       ├── roles.md                   # 角色分工、默认基线与能力验证状态
-    │       ├── models.md                  # 动态选型、额度与派发确认、手动模型池巡检升级
+    │       ├── models.md                  # 常规主选、Effort、额度与手动模型池巡检升级
     │       ├── capabilities.md            # 11 项独立能力目录（含手动模型池巡检与受控升级）、组合防外溢边界与本地直办分流
     │       ├── git.md                     # 阶段性原子提交、完整 Commit Message 规范与四类合并策略适配
     │       ├── workflow.md                # 规划门禁、L1–L4、三种交付模式、小粒度拆派、交接、主对话收口与清理
@@ -85,7 +87,7 @@ ai-team/
 
 ## 启用、跨电脑安装与日常使用
 
-本仓库仅作为团队配置的权威版本源，不会自动修改运行中的 Bot 或全局配置：
+本仓库仅作为团队配置的权威版本源，不会自动修改运行中的 Bot 或全局配置。现有环境回退前先完成独立审查并核对活动任务，备份现有 Neon 的 10 份团队技能文件、共享源的 `ai-team-dispatch/SKILL.md` 与现用 `SOUL.md`，记录文件 SHA-256 以及全局链接和 Orca 镜像的类型与目标。现有环境安装仅同步两套技能，保留现用 `SOUL.md` 并核验其 SHA-256。以下为新环境安装指引。
 
 - **Neon Bot 角色配置**：经用户审阅确认后，可将 `bots/neon/SOUL.md` 同步至对应 Bot 主目录的 `SOUL.md`（同步前先将既有配置备份至 Orca 技能扫描目录之外的独立备份目录）。
 - **Neon Bot 专属 Skill（`ai-team`）**：按照 Orca Bot 规范，仅安装到目标 Neon Bot 主目录下的 `skills/ai-team/`（而非全局目录，且**不要直接编辑 Orca 自动生成的 `.agents/skills/` 或 `.claude/skills/`**），由 Orca 在新会话启动时自动为该 Bot 链接。
@@ -94,7 +96,7 @@ ai-team/
 ### 跨电脑快速安装清单（Windows / macOS / Linux）
 
 1. **前置准备**：安装 Orca（若需使用“仅删 Worktree、保留分支”清理能力，须核验当前 Orca CLI 与目标 Host 支持省略 `--delete-branch` 时默认保留本地分支）、Git、GitHub CLI（执行 `gh auth login` 登录）及对应客户端（Antigravity / Codex），并在 Orca 中创建或确认唯一的持久化主控 Bot（Neon）。
-2. **获取配置源**：在目标机器克隆本仓库至独立配置目录（例如 `<path-to-ai-team>`），切出目标稳定版本标签或 `main` 提交。
+2. **获取配置源**：在目标机器克隆本仓库至独立配置目录（例如 `<path-to-ai-team>`），检出上方完整 SHA 对应的 `v1.5.2` 技能基线，或已通过独立审查且技能内容与之完全一致的回退提交。
 3. **部署 Neon Bot 配置（先备份再同步）**：
    - 将既有 Bot 主目录下的 `SOUL.md` 与 `skills/ai-team/` 备份至 Bot 主目录之外；
    - 复制本仓库 `bots/neon/SOUL.md` 至 `<neon-bot-home>/SOUL.md`，复制 `skills/ai-team/` 至 `<neon-bot-home>/skills/ai-team/`（切勿覆盖 `MEMORY.md`、`bot.json`、`AGENTS.md` 或手改 `.agents/skills` / `.claude/skills`）。
@@ -120,12 +122,12 @@ ai-team/
 ```text
 请按 <repo-url> 仓库的 README 完成本机 AI Team 一次性初始化与验真：
 
-1. 将仓库克隆到 <path-to-ai-team>，并切换到 <version-or-main>。
+1. 将仓库克隆到 <path-to-ai-team>，并检出 README 指定的 v1.5.2 技能基线或已经独立审查通过的对应回退提交。
 2. 先把既有 <neon-bot-home> 下的 SOUL.md 与 skills/ai-team/ 备份到 Bot 主目录及 Orca 技能扫描目录之外的独立备份目录，再同步仓库的 bots/neon/SOUL.md 与 skills/ai-team/。不得覆盖 MEMORY.md、bot.json、AGENTS.md，不得手改 .agents/skills 或 .claude/skills。
 3. 按当前系统为 Codex 与 Antigravity 创建全局 ai-team-dispatch 链接，指向 <path-to-ai-team>/skills/ai-team-dispatch：Windows 下 Codex 用 Junction、Antigravity 用 SymbolicLink；macOS / Linux 用 ln -s。创建前确认目标路径无非预期冲突，不得触碰 CC Switch 的任何目录与链接。
-4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。启动 Worker 前按 `models.md` 核验额度、计费与需询问门禁；真实限流或额度耗尽按 `recovery.md` 处理。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
+4. 核验链接目标、关键文件 SHA-256、Orca / Git / gh / Codex CLI / Antigravity CLI 版本。分别用 `orca agent models --agent antigravity --json` 和 `orca agent models --agent codex --json` 确认 Venus 的 `gemini-4-neon` 与 Vulcan 的 `gpt-6.2-sol` 支持 `medium`。按常规选型派发时显式传入 `--effort medium`。需要启用 Astra 时另查 Codex CLI `>= 0.177.1`，并核验 `gpt-6.3-astra` 及拟用强度。此步骤仅检查目录，不派发开发任务。启动 Worker 前按 `models.md` 核验额度和计费，并执行本 README 所列现行 B 确认要求；真实限流或额度耗尽按 `recovery.md` 处理。再做冷启动验证：Neon 会话已加载 SOUL.md 与 ai-team；业务项目的 Codex / Antigravity 会话含 ai-team-dispatch 且不含完整 ai-team。
 5. 全程不得执行 git push、打 tag 或其他远程写操作；遇到权限或登录问题请停止并告知我。
-6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5；Opus 探针与派发仍按 `models.md` 的阶段批准执行，并把我的个人偏好写入 MEMORY.md。
+6. （可选）仅当我已针对本机及目标账户亲自确认 Antigravity 的 Use AI Credits 已关闭，并在此明确单独授权时，才启用 Claude Sonnet 5.5 / Opus 5.5；Opus 探针与派发仍按本 README 所列现行 B 确认要求取得当阶段批准，并把我的个人偏好写入 MEMORY.md。
 ```
 
 > [!NOTE]
