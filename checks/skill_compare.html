@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>技能包对比</title>
+<style>
+:root {
+  --ink:#172d2a; --muted:#596d68; --border:#d6dfd9; --accent:#096957;
+  --paper:#f5f6f2; --green:#146440; --red:#a33536;
+  --mono:Consolas,"SFMono-Regular",Menlo,"Microsoft YaHei",monospace;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body {
+  margin:0; min-height:100vh; display:flex; flex-direction:column;
+  color:var(--ink); background:var(--paper);
+  font:14px/1.55 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+button, input, summary { font:inherit; color:inherit }
+button, summary { cursor:pointer }
+button { padding:0; border:0; background:transparent }
+:focus-visible { outline:3px solid #3883e5; outline-offset:2px }
+button, input, summary { -webkit-tap-highlight-color:transparent }
+.mono { font-family:var(--mono); overflow-wrap:anywhere }
+header { color:#f7fffa; background:#102f2b; border-bottom:1px solid #254840 }
+.wrap { width:min(100%,1680px); margin:0 auto; padding:0 clamp(18px,3.6vw,64px) }
+.overview, .brand, .titlebar, .stats, .endpoint, .metrics, .details-bar, .delta, .file-title {
+  display:flex; align-items:center; gap:12px;
+}
+.overview { justify-content:space-between; flex-wrap:wrap; padding:22px 0 17px }
+.brand svg { color:#8ee8c1; width:33px; height:33px }
+h1,h2,h3 { margin:0 }
+h1 { font-size:24px; font-weight:650; letter-spacing:.03em }
+.stats { gap:18px; font-size:14px; color:#d2e6de; font-variant-numeric:tabular-nums }
+.stats strong { color:white; font-size:20px; font-weight:600; margin-right:4px }
+.tally { display:flex; gap:10px; font:600 15px var(--mono) }
+.stats .tally { border-left:1px solid #547069; padding-left:18px }
+.a { color:var(--green) }
+.d { color:var(--red) }
+.stats .a { color:#8be5b6 }
+.stats .d { color:#ffb1a4 }
+.titlebar { padding:12px 0 18px; border-top:1px solid #34524c; align-items:baseline; flex-wrap:wrap }
+.pkgs { display:flex; align-items:center; flex-wrap:wrap; gap:12px; min-width:0 }
+.endpoint { font-size:14px; gap:8px; min-width:0; color:#e4efea }
+.endpoint b { flex:none; font:500 12px/20px "Microsoft YaHei",sans-serif; color:#d2e6de;
+  border:1px solid #51716a; padding:0 6px; border-radius:4px }
+.endpoint.after b { color:#99edc4; border-color:#437961 }
+.arrow { color:#91aba4; font-size:18px }
+summary { color:var(--accent); font-size:13px; width:fit-content; font-weight:500 }
+#packages { margin-left:auto; min-width:0 }
+#packages[open] { flex-basis:100% }
+#packages summary { color:#d8ebe1 }
+#packages[open] summary { margin-left:auto }
+.meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:12px; margin:12px 0 0 }
+.side { background:#f4f7f4; border-radius:7px; padding:10px 14px; min-width:0; color:var(--ink); font-size:13px }
+.side h3 { color:var(--muted); font-size:12px; font-weight:500; margin-bottom:4px }
+.side .mono { user-select:all }
+main.wrap { flex:1; display:grid; grid-template-columns:clamp(312px,26vw,374px) minmax(0,1fr);
+  gap:clamp(16px,2vw,32px); padding-top:24px; padding-bottom:28px; align-items:start }
+aside, #view { min-width:0; background:#fff; border:1px solid var(--border); border-radius:12px;
+  box-shadow:0 2px 3px #102f2b06 }
+aside { position:sticky; top:12px; overflow:hidden }
+.tools { padding:16px 16px 12px; display:grid; min-width:0; gap:12px }
+.search { display:flex; align-items:center; gap:8px; border:1px solid #bccdc5; border-radius:7px;
+  color:var(--muted); padding:0 10px; background:#fafbf9 }
+.search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #0f887028 }
+.search svg { flex:none }
+#q { width:100%; background:transparent; color:var(--ink); padding:8px 0; min-width:0; outline:none; border:none }
+#q::placeholder { color:#697d78 }
+.filters { display:flex; gap:5px; flex-wrap:wrap }
+.filters button, .clear { padding:6px 9px; font-size:13px; border-radius:6px; min-height:36px }
+.filters button { display:flex; gap:5px; align-items:center }
+.filters small { font:inherit; font-size:12px; font-variant-numeric:tabular-nums }
+.filters button:hover, .clear { color:var(--accent); background:#edf5f0 }
+.filters button[aria-pressed=true] { background:var(--accent); color:white }
+.details-bar { justify-content:space-between; gap:6px; border-top:1px solid #eef2ee; padding:10px 18px }
+.count { color:var(--muted); font-size:12px }
+#toggle { display:none }
+#list { list-style:none; margin:0; padding:0; max-height:max(235px,calc(100vh - 210px)); overflow:auto }
+.row { display:flex; gap:12px; align-items:center; width:100%; text-align:left; padding:12px 16px;
+  border-top:1px solid #edf1ed; scroll-margin:8px }
+.row:focus-visible { outline-offset:-3px }
+.row:hover { background:#f4f8f5 }
+.row[aria-current] { background:#e4f2eb; box-shadow:inset 4px 0 var(--accent) }
+.path { min-width:0; font-size:14px; font-weight:600; line-height:1.35 }
+.path small { display:block; color:var(--muted); font-size:12px; font-weight:400; padding-top:3px }
+.badge { flex:none; padding:3px 8px; font-size:12px; line-height:17px; font-weight:500; border-radius:5px }
+.s-added { background:#d8f5e4; color:var(--green) }
+.s-removed { background:#ffe2df; color:var(--red) }
+.s-modified { background:#ffedc6; color:#814908 }
+.s-unchanged { background:#f0f2f2; color:#526463 }
+.row .delta { margin-left:auto; font:600 13px var(--mono); gap:6px; flex:none }
+.head { padding:17px 22px 15px }
+.file-title { gap:10px; flex-wrap:wrap }
+h2 { font-size:18px; font-weight:600; min-width:0; line-height:1.35 }
+.metrics { margin-top:9px; font-size:13px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; color:var(--muted) }
+.metrics .delta { gap:10px; font-size:13px; font-weight:600 }
+.metrics details { min-width:0; margin-left:auto }
+.metrics details[open] { flex-basis:100% }
+.metrics details[open] summary { margin-left:auto }
+.note, .empty, .err { padding:26px 18px; text-align:center; color:var(--muted) }
+.note { background:#f8faf8; border-radius:0 0 12px 12px; border-top:1px solid var(--border) }
+.note.fmt { background:#fff9e9; color:#774706 }
+.err { color:var(--red) }
+.clear { margin-top:12px }
+.diff { list-style:none; margin:0; padding:0 0 10px; font:14px/1.78 var(--mono) }
+.diff li { display:grid; grid-template-columns:3.2em 3.2em 1.7em minmax(0,1fr); min-width:0 }
+.diff .n { color:var(--muted); text-align:right; padding-right:8px; user-select:none; font-size:12px; line-height:2.08;
+  background:#21382b05; border-right:1px solid #1933260e }
+.diff .m { text-align:center; user-select:none; font-weight:700 }
+.diff .t { white-space:pre-wrap; overflow-wrap:anywhere; padding-right:16px; tab-size:4 }
+.diff .add { background:#e0f5e6 }
+.diff .add .m { color:var(--green) }
+.diff .del { background:#ffe8e4 }
+.diff .del .m { color:var(--red) }
+.diff .hunk { background:#eaf0f7; color:#3d5d80; font-size:13px; padding:4px 0; margin:15px 0 5px }
+.diff .hunk:first-child { margin-top:0 }
+.diff .hunk .n { background:none; border:0 }
+.diff .hunk .t { grid-column:4 }
+.foot { background:#ebefeb; color:#50645f; font-size:12px; padding:13px 18px; text-align:center }
+@media (max-width:1060px) {
+  .pkgs { gap:6px }
+  .endpoint { font-size:13px }
+  .tools { padding:12px }
+  .row { gap:8px; padding:11px 12px }
+  .head { padding:15px }
+  .diff { font-size:13px }
+}
+@media (max-width:800px) {
+  .wrap { padding:0 14px }
+  .overview { padding:14px 0 10px; gap:8px 14px }
+  .brand { gap:8px }
+  .brand svg { width:26px; height:26px }
+  h1 { font-size:20px }
+  .stats { font-size:13px; gap:10px }
+  .stats strong { font-size:16px }
+  .stats .tally { font-size:13px; gap:8px; padding-left:10px }
+  .titlebar { gap:6px; padding:10px 0 }
+  .pkgs { display:grid; width:100% }
+  .endpoint { font-size:12px }
+  .arrow { display:none }
+  #packages { margin-left:0; width:100% }
+  #packages[open] summary { margin-left:0 }
+  #packages summary { font-size:12px; padding:4px 0 }
+  main.wrap { display:block; padding-top:12px; padding-bottom:12px }
+  aside { position:static; margin-bottom:12px }
+  #toggle { display:inline-block; color:var(--accent); font-size:14px; font-weight:600; min-height:38px }
+  #toggle::after { content:'▾'; margin-left:6px }
+  #toggle[aria-expanded=true]::after { content:'▴' }
+  aside:not(.expanded) #picker { display:none }
+  .details-bar { border:0; padding:3px 14px }
+  .tools { border-top:1px solid var(--border) }
+  #list { max-height:260px }
+  .row { padding:10px 12px }
+  .path { font-size:13px }
+  .head { padding:13px }
+  h2 { font-size:16px }
+  .diff li { grid-template-columns:2.6em 2.6em 1.4em minmax(0,1fr) }
+  .diff .n { font-size:11px; padding-right:4px }
+  .diff .t { padding-right:9px }
+  .metrics { gap:5px 9px }
+  .metrics summary { padding:4px 0 }
+}
+@media print {
+  aside, .foot { display:none }
+  main.wrap { display:block }
+  header { color:#000; background:white }
+  header * { color:#000 !important }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="overview">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 9v14m0-8h8a8 8 0 0 0 8-8V5m-5 5 5-5 5 5"/>
+          <circle cx="7" cy="6" r="3.4"/><circle cx="7" cy="26" r="3.4"/>
+          <path stroke="#fff3d7" d="M18 22h10m-5-5v10"/>
+        </svg>
+        <h1>技能包对比</h1>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="titlebar">
+      <div class="pkgs" id="pkgs"></div>
+      <details id="packages">
+        <summary>技能包指纹</summary>
+        <div class="meta" id="package-hashes"></div>
+      </details>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap" hidden>
+  <aside aria-label="文件列表">
+    <div class="details-bar">
+      <button id="toggle" aria-expanded="false" aria-controls="picker" type="button">查找文件</button>
+      <span id="count" class="count" role="status"></span>
+    </div>
+    <div id="picker">
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 20 20" height="16" width="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/>
+          </svg>
+          <input id="q" type="search" placeholder="按文件路径搜索" aria-label="按文件路径搜索" autocomplete="off">
+        </label>
+        <div class="filters" id="filters" role="group" aria-label="状态筛选"></div>
+      </div>
+      <ul id="list" aria-label="文件"></ul>
+    </div>
+  </aside>
+  <section id="view" aria-label="文件对比"></section>
+</main>
+<div id="fatal" role="alert"></div>
+<footer class="foot">本地离线报告 · 仅比较文档内容，无法确认技能是否已安装、加载或获得授权。</footer>
+
+<script id="compare-data" type="application/json">__COMPARE_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  const LABEL = {all:"全部", modified:"修改", added:"新增", removed:"删除", unchanged:"未变"};
+  const $ = id => document.getElementById(id);
+  const mobile = window.matchMedia("(max-width:800px)");
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fatal(msg) {
+    $("fatal").append(el("div", "err", msg));
+  }
+  let data;
+  try {
+    data = JSON.parse($("compare-data").textContent);
+  } catch {
+    fatal("无法读取对比数据。请用 skill_compare.py 生成报告，再打开生成的文件。");
+    return;
+  }
+  if (!data || data.schema !== 1 || !Array.isArray(data.files)) {
+    fatal("无法读取此版本的数据。请使用与对比工具配套的模板。");
+    return;
+  }
+
+  function side(title, item) {
+    const box = el("div", "side");
+    if (!item) {
+      box.append(el("h3", "", title), el("div", "", "此版本没有该文件"));
+      return box;
+    }
+    const size = item.size == null ? item.count + " 个文件" : item.size + " 字节";
+    box.append(el("h3", "", title + " · " + size + " · SHA-256"), el("div", "mono", item.sha256));
+    return box;
+  }
+  function pkg(item, cls, tag) {
+    const box = el("div", "endpoint " + cls);
+    box.append(el("b", "", tag), el("span", "mono", item.name));
+    return box;
+  }
+  function delta(item, cls = "delta") {
+    const box = el("span", cls);
+    if (item.format_only) return el("span", "delta", "格式");
+    box.append(el("span", "a", "+" + item.additions), el("span", "d", "−" + item.deletions));
+    box.setAttribute("aria-label", "新增 " + item.additions + " 行，删除 " + item.deletions + " 行");
+    return box;
+  }
+
+  $("pkgs").append(pkg(data.before, "before", "旧包"), el("span", "arrow", "→"), pkg(data.after, "after", "新包"));
+  $("package-hashes").append(side("旧包", data.before), side("新包", data.after));
+  // Keep the engine's path order within each group, with the files to check first.
+  const files = data.files.slice().sort((a, b) => (a.status === "unchanged") - (b.status === "unchanged"));
+  const changed = files.length - data.summary.unchanged;
+  const total = {additions:0, deletions:0};
+  for (const file of files) {
+    total.additions += file.additions;
+    total.deletions += file.deletions;
+  }
+  const title = el("span");
+  if (changed) {
+    title.append(el("strong", "", changed), " / " + files.length + " 个文件有变化");
+  } else {
+    title.textContent = files.length + " 个文件内容一致";
+  }
+  $("stats").append(title, delta(total, "tally"));
+  $("main").hidden = false;
+
+  let filter = "all", query = "", selected = files[0];
+  const filters = new Map();
+  for (const [key, label] of Object.entries(LABEL)) {
+    const b = el("button", "", label);
+    b.type = "button";
+    b.append(el("small", "", key === "all" ? files.length : data.summary[key]));
+    b.addEventListener("click", () => {
+      filter = key;
+      renderAll();
+    });
+    $("filters").append(b);
+    filters.set(key, b);
+  }
+  $("q").addEventListener("input", event => {
+    query = event.target.value.trim().toLowerCase();
+    renderAll();
+  });
+  function clearAll() {
+    filter = "all";
+    $("q").value = query = "";
+    renderAll();
+    $("q").focus();
+  }
+  function setExpanded(on) {
+    $("toggle").setAttribute("aria-expanded", String(on));
+    $("toggle").closest("aside").classList.toggle("expanded", on);
+  }
+  $("toggle").addEventListener("click", () => {
+    setExpanded($("toggle").getAttribute("aria-expanded") !== "true");
+  });
+  $("picker").addEventListener("keydown", event => {
+    if (mobile.matches && event.key === "Escape" && !$("q").value) {
+      setExpanded(false);
+      $("toggle").focus();
+    }
+  });
+
+  function fileRow(file) {
+    const li = el("li");
+    const b = el("button", "row");
+    b.type = "button";
+    b.dataset.path = file.path;
+    if (file === selected) b.setAttribute("aria-current", "true");
+    const cut = file.path.lastIndexOf("/") + 1;
+    const name = el("span", "path mono", file.path.slice(cut));
+    name.append(el("small", "", file.path.slice(0, cut)));
+    b.append(el("span", "badge s-" + file.status, LABEL[file.status]), name);
+    if (file.status !== "unchanged") b.append(delta(file));
+    b.addEventListener("click", () => {
+      // Replacing the list here would discard keyboard focus and the scroll position.
+      $("list").querySelector("[aria-current]")?.removeAttribute("aria-current");
+      b.setAttribute("aria-current", "true");
+      selected = file;
+      renderView();
+      if (mobile.matches) {
+        setExpanded(false);
+        $("toggle").focus({preventScroll:true});
+        $("toggle").scrollIntoView({block:"nearest"});
+      } else if ($("view").getBoundingClientRect().top < 0) {
+        $("view").scrollIntoView({block:"start"});
+      }
+    });
+    b.addEventListener("keydown", event => {
+      const destinations = {
+        ArrowDown: li.nextElementSibling, ArrowUp: li.previousElementSibling,
+        Home: $("list").firstElementChild, End: $("list").lastElementChild
+      };
+      const next = destinations[event.key];
+      if (next instanceof HTMLElement) {
+        event.preventDefault();
+        next.firstElementChild.focus();
+      }
+    });
+    li.append(b);
+    return li;
+  }
+  function renderAll() {
+    const visible = files.filter(file => (filter === "all" || file.status === filter)
+      && file.path.toLowerCase().includes(query));
+    if (!visible.includes(selected)) selected = visible[0];
+    for (const [key, button] of filters) button.setAttribute("aria-pressed", String(key === filter));
+    $("count").textContent = "显示 " + visible.length + " / " + files.length + " 个文件";
+    const list = $("list");
+    list.replaceChildren(...visible.map(fileRow));
+    list.scrollTop = 0;
+    if (!visible.length) {
+      const li = el("li", "empty");
+      const clear = el("button", "clear", "清除筛选");
+      clear.type = "button";
+      clear.addEventListener("click", clearAll);
+      li.append(el("div", "", "没有匹配的文件"), clear);
+      list.append(li);
+    }
+    renderView();
+  }
+
+  function parseHunk(text) {
+    const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+    return match ? [+match[1], +match[2]] : null;
+  }
+  function renderDiff(file) {
+    const list = el("ul", "diff mono");
+    list.setAttribute("aria-label", "差异内容");
+    let old = 0, next = 0;
+    for (const line of file.diff) {
+      const li = el("li");
+      const hunk = parseHunk(line);
+      let left = "", right = "", mark = "", body = line.slice(1);
+      if (hunk) {
+        li.className = "hunk";
+        [old, next] = hunk;
+        body = line;
+      } else if (line[0] === "+") {
+        li.className = "add";
+        mark = "+";
+        right = next++;
+      } else if (line[0] === "-") {
+        li.className = "del";
+        mark = "−";
+        left = old++;
+      } else {
+        left = old++;
+        right = next++;
+      }
+      li.append(el("span", "n", left), el("span", "n", right),
+        el("span", "m", mark), el("span", "t", body || " "));
+      list.append(li);
+    }
+    return list;
+  }
+  function renderView() {
+    const v = $("view");
+    const file = selected;
+    v.replaceChildren();
+    if (!file) {
+      v.append(el("div", "empty", "没有符合条件的文件，请更改搜索词或筛选条件。"));
+      return;
+    }
+    const head = el("div", "head");
+    const title = el("div", "file-title");
+    title.append(el("h2", "mono", file.path), el("span", "badge s-" + file.status, LABEL[file.status]));
+    const metrics = el("div", "metrics");
+    if (file.status !== "unchanged" && !file.format_only) metrics.append(delta(file));
+    const details = el("details");
+    const meta = el("div", "meta");
+    meta.append(side("旧包", file.before), side("新包", file.after));
+    details.append(el("summary", "", "文件指纹与大小"), meta);
+    metrics.append(details);
+    head.append(title, metrics);
+    v.append(head);
+    if (file.status === "unchanged") {
+      v.append(el("div", "note", "此文件在两个包中的原始字节完全一致。"));
+    } else if (file.format_only) {
+      v.append(el("div", "note fmt", "仅格式变化。忽略 UTF-8 BOM 与换行差异后，文本内容相同。"));
+    } else if (!file.diff.length) {
+      const empty = file.before?.size === 0 || file.after?.size === 0;
+      const text = empty ? LABEL[file.status] + "的是空文件。" : "没有文本差异可显示。";
+      v.append(el("div", "note", text));
+    } else {
+      v.append(renderDiff(file));
+    }
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>

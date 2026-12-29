@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r5EsngGxm+yVUWklKqio8NI2AOkL4uUL4gMiYgz3KKc='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交接文件核验</title>
+<style>
+:root{
+  --ink:#10263e;--muted:#50667d;--line:#d9e3eb;--paper:#fff;--aqua:#007971;
+  --red:#b22e31;--amber:#915705;--blue:#1f60b2;--mono:Consolas,"Cascadia Mono",monospace;
+  font:15px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);
+  background:#f2f6f9;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%
+}
+*{box-sizing:border-box}
+body,h1,h2,p,dl,dd{margin:0}
+button,summary{cursor:pointer}
+input,button,textarea{font:inherit;color:inherit}
+button{background:none;border:0}
+:focus-visible{outline:3px solid #0c968f;outline-offset:3px}
+.wrap{max-width:1090px;margin:0 auto;padding:28px 24px 56px}
+.top{color:#f9fcff;background:#112b43;border-radius:16px;overflow:hidden}
+.brand,.hero,.identity,.verdict,.pin,.scope,.meta,.actions,.badge,.tag{display:flex;align-items:center}
+.brand,.hero{justify-content:space-between;gap:12px}
+.brand{padding:14px 26px;border-bottom:1px solid #ffffff24}
+.identity{gap:11px}
+.identity svg{color:#60e3ce;width:26px;height:26px}
+h1{font-size:18px;font-weight:650;letter-spacing:.04em}
+.eyebrow{font:600 12px var(--mono);color:#a9c4d8;letter-spacing:.13em}
+.hero{padding:22px 26px 24px}
+.verdict{gap:15px}
+.verdict svg{flex:none;width:43px;height:43px}
+.vt{font-weight:700;font-size:25px;line-height:1.3}
+.vt.ok{color:#82efdb}.vt.bad{color:#ffc0b6}
+.basis{margin-top:4px;color:#d5e2eb;font-size:14px}
+.proof{max-width:41%;flex:none}
+.pin{gap:8px;justify-content:flex-end}
+.badge{gap:7px;font-size:13px;font-weight:600}
+.badge:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.pin-y{color:#82efdb}.pin-n{color:#ffdb92}
+.sha-box{text-align:right;margin-top:4px}
+.sha-box summary{display:inline-flex;align-items:center;gap:7px;font:13px/1.6 var(--mono);color:#d7e6f1}
+.sha-box summary::-webkit-details-marker{display:none}
+.sha-box summary:after,.hd:after{content:"";border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);width:6px;height:6px;display:inline-block;margin:-3px 3px 0 0}
+.sha-box[open] summary:after,.open .hd:after{transform:rotate(225deg);margin-top:3px}
+.sha{display:block;overflow-wrap:anywhere;text-align:left;margin-top:6px;color:#edfaff;font:13px/1.6 var(--mono);background:#0003;padding:8px 12px;border-radius:6px;user-select:all}
+.scope{gap:8px;margin:12px 2px 20px;color:var(--muted);font-size:13px}
+.scope svg{width:16px;height:16px;flex:none}
+#app{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 12px;align-items:center}
+#app>*{min-width:0;grid-column:1/-1}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.chip{display:flex;align-items:center;gap:9px;justify-content:space-between;color:var(--muted);font-size:14px;
+  border:1px solid var(--line);background:var(--paper);border-radius:10px;min-height:64px;padding:7px 16px;font-weight:600}
+.chip b{font-size:24px;font-weight:650;line-height:1.2;color:var(--ink)}
+.chip[data-filter=blocked] b{color:var(--red)}.chip[data-filter=review] b{color:var(--amber)}
+.chip[data-filter=pending] b{color:var(--blue)}.chip[data-filter=unchanged] b{color:var(--aqua)}
+.chip:hover,.btn.alt:hover,.search:hover{border-color:var(--aqua)}
+.tools .chip[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.tools .chip[aria-pressed=true] b{color:#88efda}
+#app>label{grid-column:1;position:relative}
+#app>label:before{content:"";position:absolute;left:15px;top:13px;width:10px;height:10px;border:1.8px solid var(--muted);border-radius:50%;pointer-events:none}
+#app>label:after{content:"";position:absolute;left:26px;top:25px;width:6px;height:1.8px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.search,.btn{border:1px solid var(--line);border-radius:8px;height:42px;font-size:14px}
+.search{width:100%;padding:0 14px 0 40px;background:var(--paper);appearance:none}
+.search::placeholder{color:#63768a}
+#app>.actions{grid-column:2}
+.actions{gap:8px}
+.btn{padding:0 17px;font-weight:600;background:var(--aqua);color:white;border-color:var(--aqua)}
+.btn:hover{background:#00665f}
+.btn.alt{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.hint{color:var(--muted);font-size:13px}
+#status{margin:3px 0 -6px 2px}
+.list,.err,#sum{padding:0;list-style:none;margin:0;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.row+.row{border-top:1px solid var(--line)}
+.hd{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 264px 12px;gap:2px 20px;align-items:center;
+  border-radius:8px;text-align:left;padding:14px 20px}
+.hd:focus-visible{outline-offset:-3px}
+.hd:after{grid-row:1/3;grid-column:3;color:var(--muted);width:7px;height:7px}
+.hd:hover,.open .hd{background:#f3f9fb}
+.path{font:600 15px/1.5 var(--mono);overflow-wrap:anywhere;unicode-bidi:isolate}
+.path span{color:var(--muted);font-weight:400}
+.meta{grid-column:2;grid-row:1/3;justify-content:flex-end;gap:12px}
+.tag{justify-content:center;font-size:13px;color:var(--muted);min-width:65px}
+.tag.short{font:13px var(--mono)}
+.tag:first-child{min-width:70px;background:#edf3f6;border-radius:6px;padding:3px 8px;font-weight:600}
+.tag.blocked{background:#ffe9e6;color:var(--red)}
+.tag.review{background:#fff2d6;color:var(--amber)}
+.tag.pending{background:#e7f0ff;color:var(--blue)}
+.tag.unchanged{background:#e3f6f1;color:var(--aqua)}
+.why{font-size:13px;color:var(--muted)}
+.g-blocked .why{color:var(--red)}
+.det{padding:6px 20px 14px;display:none;font-size:13px}
+.open .det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px}
+.det dt{color:var(--muted)}
+.det dd{font:14px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
+.empty,.err,#sum{padding:20px}
+.empty{text-align:center;color:var(--muted)}.empty .btn{margin-top:12px}
+.err{border-color:var(--red);color:var(--red)}
+#sum{display:none}
+#sum.show{display:grid;gap:10px}
+h2{font-size:16px}
+#sumtext{width:100%;min-height:280px;border:1px solid var(--line);border-radius:6px;padding:10px;font:14px/1.6 var(--mono);color:var(--ink);background:#f7fafc;resize:vertical}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:840px){
+  .wrap{padding:16px 14px 36px}.brand,.hero{padding:14px 18px}
+  .chip{padding:8px;flex-direction:column;gap:2px;font-size:13px}.chip b{font-size:22px}
+  .verdict svg{width:36px;height:36px}.vt{font-size:21px}
+  .hd{grid-template-columns:minmax(0,1fr) auto 12px;gap:3px 10px;padding:12px 14px}
+  .meta{gap:4px}.tag{min-width:55px;font-size:12px}
+}
+@media(max-width:680px){
+  .wrap{padding:10px 10px 30px}
+  .top{border-radius:12px}.brand{padding:10px 14px}.identity{gap:7px}
+  .identity svg{width:21px;height:21px}h1{font-size:15px}.eyebrow{font-size:10px;letter-spacing:.05em}
+  .hero{display:block;padding:12px 14px}
+  .verdict{gap:10px}.verdict svg{width:30px;height:30px}
+  .vt{font-size:19px}.basis{font-size:12px;margin-top:2px}
+  .proof{max-width:none;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:10px}
+  .badge,.sha-box summary{font-size:12px}.sha-box{margin:0}.sha-box[open]{width:100%;text-align:left}
+  .scope{font-size:12px;align-items:start;margin:9px 2px 12px;gap:6px}.scope svg{margin-top:2px;width:14px;height:14px}
+  #app{gap:9px}.tools{gap:4px}.chip{font-size:12px;padding:7px 1px;border-radius:7px;min-height:56px}.chip b{font-size:19px}
+  #app>label,#app>.actions{grid-column:1/-1}
+  .actions .btn{flex:1;font-size:13px;height:38px;padding:0 6px}
+  .search{font-size:16px}.search::placeholder{font-size:14px}
+  #status{margin:1px 2px -3px}
+  .hd{padding:12px;grid-template-columns:minmax(0,1fr) 10px;gap:6px 8px}
+  .hd:after{grid-column:2;grid-row:1}
+  .path{font-size:14px}
+  .meta{grid-row:2;grid-column:1/-1;justify-content:flex-start;gap:12px}
+  .tag,.tag:first-child{min-width:0}.tag:first-child{padding:2px 8px}
+  .why{grid-column:1/-1;font-size:12px}
+  .open .det{grid-template-columns:1fr;gap:3px;padding:10px 12px}.det dd{font-size:13px;margin-bottom:4px}
+  #sum{padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="identity">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+        <path d="M6 4h13l5 5v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z" opacity=".45"/>
+        <path d="M2 3h13l5 5v13H2z" fill="#112b43"/><path d="M15 3v5h5M7 14l3 3 5-6"/>
+      </svg>
+      <h1>交接文件核验</h1>
+    </div>
+    <p class="eyebrow">HANDOFF GUARD</p>
+  </div>
+  <div class="hero">
+    <div id="verdict" class="verdict" aria-live="polite"></div>
+    <div class="proof">
+      <div id="pin" class="pin"></div>
+      <details class="sha-box" id="shabox">
+        <summary aria-label="查看完整清单 SHA-256">SHA-256 <span id="shortsha"></span></summary>
+        <code class="sha" id="shafull"></code>
+      </details>
+    </div>
+  </div>
+</header>
+
+<section class="scope" aria-label="核验范围与限制">
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <circle cx="9" cy="9" r="8"/><path d="M9 8v5m0-9v2"/>
+  </svg>
+  <p>仅离线核对清单中的路径。写入权限、旧进程退出、排队恢复和独立审查情况须另行确认。</p>
+</section>
+
+<noscript>请启用本地 JavaScript 查看离线报告。</noscript>
+<main id="app"></main>
+</div>
+
+<script id="guard-data" type="application/json">__GUARD_JSON__</script>
+<script>
+(function(){
+"use strict";
+var app=document.getElementById("app");
+function el(tag,className,text){
+  var node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!=null)node.textContent=text;
+  return node;
+}
+function fail(msg){
+  app.textContent="";
+  var d=el("div","err",msg);
+  d.setAttribute("role","alert");
+  app.appendChild(d);
+  document.getElementById("verdict").appendChild(el("p","vt bad","无法核验这份报告"));
+  document.getElementById("shabox").hidden=true;
+}
+var raw=document.getElementById("guard-data").textContent.trim(),D;
+if(raw.charAt(0)!=="{"){fail("此页缺少有效的核验数据。请用 check --html 生成报告后再打开。");return}
+try{D=JSON.parse(raw)}catch(e){fail("无法解析报告数据，请重新生成。");return}
+
+function isHash(value){return typeof value==="string"&&/^[0-9a-f]{64}$/.test(value)}
+function validRow(f){
+  if(!f||typeof f.path!=="string"||!f.path||!["protect","edit","create"].includes(f.role))return false;
+  var create=f.role==="create",s=f.status;
+  if(create?f.before!==null:!isHash(f.before))return false;
+  if(s==="unreadable")return f.after===null&&f.blocked===true;
+  if(f.after===null)return s===(create?"pending":"missing")&&f.blocked===!create;
+  if(!isHash(f.after))return false;
+  var expected=create?"created":f.before===f.after?"unchanged":"changed";
+  return s===expected&&f.blocked===(f.role==="protect"&&expected==="changed");
+}
+if(!D||D.schema!==1||!Array.isArray(D.files)||!D.files.length||D.files.length>1000||
+   !isHash(D.manifest_sha256)||typeof D.pinned!=="boolean"||!["ok","blocked"].includes(D.verdict)){
+  fail("报告格式不完整或版本不受支持。");return
+}
+for(var i=0;i<D.files.length;i++){
+  if(!validRow(D.files[i])){fail("第 "+(i+1)+" 项的文件角色、状态或指纹不一致，请重新核验。");return}
+}
+
+var ROLE_CN={protect:"保护文件",edit:"允许修改",create:"预期新增"};
+var ST_CN={unchanged:"未变化",changed:"已变化",created:"已创建",pending:"尚未创建",missing:"缺失",unreadable:"无法读取"};
+function reason(f){
+  if(f.status==="unreadable")return "无法核对文件，请检查路径类型、访问权限和占用情况。";
+  if(f.status==="missing")return "找不到原文件，请先确认它是否被移动或删除。";
+  if(f.status==="pending")return "尚未创建，请核对后续计划。";
+  if(f.status==="created")return "新增文件已出现，请复核内容。";
+  if(f.status==="unchanged")return "与交接时的文件指纹一致。";
+  if(f.role==="protect")return "保护文件的指纹已变化，请先核对改动来源。";
+  return "文件已在允许范围内修改，请复核内容。";
+}
+function group(f){
+  if(f.blocked)return "blocked";
+  if(f.status==="created"||f.status==="changed")return "review";
+  return f.status;
+}
+var ORDER={blocked:0,review:1,pending:2,unchanged:3};
+var GN={blocked:"阻断",review:"待复核",pending:"待新增",unchanged:"未变化"};
+var items=D.files.map(function(f,i){return {f:f,g:group(f),i:i,why:reason(f)}});
+items.sort(function(a,b){return ORDER[a.g]-ORDER[b.g]||a.i-b.i});
+var cnt={all:items.length,blocked:0,review:0,pending:0,unchanged:0};
+items.forEach(function(x){cnt[x.g]++});
+
+// Derive counts from validated rows. A contradictory verdict cannot authorize a handoff.
+var S=D.summary||{};
+var mismatch=S.total!==cnt.all||S.blocked!==cnt.blocked||S.changed!==cnt.review||
+             S.pending!==cnt.pending||S.unchanged!==cnt.unchanged;
+var isBlocked=cnt.blocked>0;
+if(D.verdict!==(isBlocked?"blocked":"ok")){
+  fail("报告结论与文件明细矛盾，请核对原清单并重新生成。");return
+}
+
+function svg(ok){
+  var ns="http://www.w3.org/2000/svg";
+  var s=document.createElementNS(ns,"svg");
+  s.setAttribute("viewBox","0 0 52 52");
+  s.setAttribute("aria-hidden","true");
+  s.setAttribute("fill","none");
+  s.setAttribute("stroke",ok?"#7fe3dc":"#ffb4ab");
+  var c=document.createElementNS(ns,"circle");
+  c.setAttribute("cx","26");c.setAttribute("cy","26");c.setAttribute("r","23");
+  c.setAttribute("stroke-width","3");
+  var p=document.createElementNS(ns,"path");
+  p.setAttribute("d",ok?"M15 27l8 8 14-17":"M26 14v16M26 37v1");
+  p.setAttribute("stroke-width","4");
+  p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");
+  s.append(c,p);
+  return s;
+}
+var vb=document.getElementById("verdict");
+vb.appendChild(svg(!isBlocked));
+var vt=el("div");
+var headline=isBlocked?cnt.blocked+" 个文件阻断交接":"未发现清单越界";
+vt.appendChild(el("p","vt "+(isBlocked?"bad":"ok"),headline));
+var basis=isBlocked?"暂停写入，先核对下方的阻断项。":
+  cnt.review||cnt.pending?cnt.review+" 项待复核，"+cnt.pending+" 项待新增。":"清单内的文件均未变化。";
+if(!D.pinned)basis+=" 请向发起者核实清单版本。";
+if(mismatch)basis+=" 汇总与明细不一致，以下按明细统计。";
+vt.appendChild(el("p","basis",basis));vb.appendChild(vt);
+var pinBox=document.getElementById("pin");
+var pb=el("span","badge "+(D.pinned?"pin-y":"pin-n"),D.pinned?"清单指纹已核对":"未核对清单指纹");
+pinBox.appendChild(pb);
+document.getElementById("shortsha").textContent=D.manifest_sha256.slice(0,10)+"…";
+document.getElementById("shafull").textContent=D.manifest_sha256;
+
+// Filters and summary controls
+var state={f:"all",q:""};
+var tools=el("div","tools");
+tools.setAttribute("role","group");
+tools.setAttribute("aria-label","按状态筛选");
+var chips={};
+["all","blocked","review","pending","unchanged"].forEach(function(key){
+  var b=el("button","chip",key==="all"?"全部":GN[key]);
+  b.type="button";
+  b.dataset.filter=key;
+  b.appendChild(el("b",null,String(cnt[key])));
+  b.addEventListener("click",function(){state.f=key;render()});
+  chips[key]=b;
+  tools.appendChild(b);
+});
+var lab=el("label"),inp=el("input","search");
+inp.type="search";
+inp.id="q";
+inp.placeholder="搜索文件名或路径";
+inp.autocomplete="off";
+inp.addEventListener("input",function(){state.q=inp.value;render()});
+lab.append(el("span","sr","搜索路径"),inp);
+
+var actions=el("div","actions");
+var sumBtn=el("button","btn","交接摘要");
+sumBtn.id="sum-toggle";
+sumBtn.setAttribute("aria-expanded","false");
+sumBtn.setAttribute("aria-controls","sum");
+var expBtn=el("button","btn alt","展开全部");
+expBtn.id="toggle-all";
+expBtn.setAttribute("aria-controls","list");
+actions.append(sumBtn,expBtn);
+
+var sum=el("section");
+sum.id="sum";
+sum.setAttribute("aria-label","交接摘要");
+var ta=el("textarea");
+ta.id="sumtext";
+ta.readOnly=true;
+ta.setAttribute("aria-label","交接摘要文本，可选中复制");
+var selBtn=el("button","btn","选中全部文本");
+selBtn.id="sum-select";
+var sa=el("div","actions");
+sa.appendChild(selBtn);
+sum.append(el("h2",null,"交接摘要"),ta,sa);
+sum.appendChild(el("p","hint","摘要列出全部文件，不受筛选影响。按 Ctrl+C 或 ⌘C 复制，按 Esc 返回摘要按钮。"));
+
+var status=el("p","hint");
+status.id="status";
+status.setAttribute("aria-live","polite");
+var list=el("ul","list");
+list.id="list";
+app.append(tools,lab,actions,sum,status,list);
+
+function buildSummary(){
+  var L=["交接文件核验","",headline+"。共 "+cnt.all+" 项，阻断 "+cnt.blocked+" 项，待复核 "+cnt.review+" 项，待新增 "+cnt.pending+" 项，未变化 "+cnt.unchanged+" 项。"];
+  L.push("清单 SHA-256  "+D.manifest_sha256);
+  L.push(D.pinned?"清单指纹与指定值一致。":"清单指纹未核对，请先向发起者确认清单版本。");
+  if(mismatch)L.push("报告汇总不一致，以上数字按明细统计。");
+  function section(title,g){
+    if(!cnt[g])return;
+    L.push("",title+"（"+cnt[g]+"）");
+    items.forEach(function(x){
+      if(x.g===g)L.push("- "+x.f.path+"  ["+ROLE_CN[x.f.role]+" / "+ST_CN[x.f.status]+"] "+x.why);
+    });
+  }
+  section("阻断文件","blocked");
+  section("待复核文件","review");
+  section("尚未新增","pending");
+  section("未变化文件","unchanged");
+  L.push("","接手前请确认");
+  if(isBlocked)L.push("先暂停写入，逐项核实阻断原因。");
+  L.push("确认工作范围和写入权限，核对旧写者是否退出、有无排队恢复及其他写者。");
+  L.push("本报告只核对清单点名的路径，独立审查结果须另查。");
+  return L.join("\n");
+}
+ta.value=buildSummary();
+function selectSummary(){ta.focus();ta.select()}
+sumBtn.addEventListener("click",function(){
+  var open=sum.classList.toggle("show");
+  sumBtn.setAttribute("aria-expanded",String(open));
+  if(open)selectSummary();
+});
+selBtn.addEventListener("click",selectSummary);
+sum.addEventListener("keydown",function(event){
+  if(event.key==="Escape"){
+    event.preventDefault();
+    sumBtn.click();
+    sumBtn.focus();
+  }
+});
+
+function hashLine(label,value,box){
+  box.append(el("dt",null,label),el("dd","mono",value==null?"无可用指纹":value));
+}
+function setOpen(row,open){
+  row.li.classList.toggle("open",open);
+  row.hd.setAttribute("aria-expanded",String(open));
+}
+var rows=items.map(function(x,idx){
+  var f=x.f;
+  var li=el("li","row g-"+x.g);
+  Object.assign(li.dataset,{group:x.g,path:f.path,role:f.role,status:f.status});
+  var hd=el("button","hd");
+  var det=el("dl","det");
+  det.id="det-"+idx;
+  hd.setAttribute("aria-controls",det.id);
+  hd.setAttribute("aria-expanded","false");
+
+  var path=el("span","path"),cut=f.path.lastIndexOf("/")+1;
+  if(cut)path.appendChild(el("span",null,f.path.slice(0,cut)));
+  path.appendChild(document.createTextNode(f.path.slice(cut)));
+  var meta=el("span","meta");
+  meta.append(el("span","tag "+x.g,GN[x.g]),el("span","tag",ROLE_CN[f.role]));
+  if(f.status==="unchanged"){
+    var shortHash=el("span","tag short",f.after.slice(0,8));
+    shortHash.title="当前 SHA-256 的前 8 位";
+    shortHash.setAttribute("aria-label",shortHash.title+" "+shortHash.textContent);
+    meta.appendChild(shortHash);
+  }else{
+    meta.appendChild(el("span","tag",ST_CN[f.status]));
+  }
+  hd.append(path,meta,el("span","why",x.why));
+  hashLine("原始 SHA-256",f.before,det);
+  hashLine("当前 SHA-256",f.after,det);
+  li.append(hd,det);
+  var row={x:x,li:li,hd:hd};
+  hd.addEventListener("click",function(){
+    setOpen(row,!li.classList.contains("open"));
+    updateExpand();
+  });
+  return row;
+});
+
+var visible=[];
+function updateExpand(){
+  expBtn.disabled=visible.length===0;
+  var full=visible.length>0&&visible.every(function(r){return r.li.classList.contains("open")});
+  expBtn.textContent=full?"收起全部":"展开全部";
+  expBtn.setAttribute("aria-label",expBtn.textContent+"可见文件的指纹");
+}
+function render(){
+  var q=state.q.trim().toLowerCase();
+  for(var k in chips)chips[k].setAttribute("aria-pressed",String(k===state.f));
+  visible=rows.filter(function(r){
+    return (state.f==="all"||r.x.g===state.f)&&r.x.f.path.toLowerCase().includes(q);
+  });
+  list.textContent="";
+  visible.forEach(function(r){list.appendChild(r.li)});
+  if(!visible.length){
+    var li=el("li","empty");
+    li.id="empty";
+    var b=el("button","btn","重置筛选和搜索");
+    b.id="reset";
+    b.addEventListener("click",function(){
+      state.f="all";state.q="";inp.value="";
+      render();
+      inp.focus();
+    });
+    li.append(el("p",null,"没有符合条件的文件。"),b);
+    list.appendChild(li);
+  }
+  updateExpand();
+  status.textContent="显示 "+visible.length+" / "+cnt.all+" 项 · 选择文件查看指纹";
+}
+expBtn.addEventListener("click",function(){
+  var open=visible.some(function(r){return !r.li.classList.contains("open")});
+  visible.forEach(function(r){setOpen(r,open)});
+  updateExpand();
+});
+render();
+})();
+</script>
+</body>
+</html>

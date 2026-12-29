@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Team 技能包收件核验</title>
+<style>
+:root{--ink:#1b1b18;--paper:#f6f3ea;--mute:#55534a;--ok:#14663a;--okbg:#dcefe0;--bad:#a0201a;--badbg:#fbe0dc;--warn:#6b4700;--warnbg:#fff1cc;--idle:#33415c;--idlebg:#e6eaf3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:44rem;margin:0 auto;padding:.9rem 1rem 3rem}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem}
+h1{font-size:1.2rem;margin:0;letter-spacing:.03em}
+.rule{margin:.15rem 0 0;font-size:.88rem;color:var(--mute);flex-basis:100%}
+.rule b{color:var(--ink)}
+#nocrypto{margin:.6rem 0 0;padding:.5rem .7rem;border:2px solid var(--bad);background:var(--badbg);color:var(--bad);font-weight:700}
+#nocrypto[hidden]{display:none}
+.top{position:sticky;top:0;z-index:2;background:var(--paper);padding:.6rem 0 .5rem}
+#verdict{display:flex;gap:.8rem;align-items:center;border:3px solid var(--idle);border-left-width:14px;padding:.55rem .8rem;background:var(--idlebg);color:var(--idle)}
+#vi{font:800 1.9rem/1 ui-monospace,Consolas,monospace;flex:none;width:2rem;text-align:center}
+#vt{font-size:1.35rem;font-weight:800;margin:0;line-height:1.25}
+#vd{margin:0;color:var(--ink);font-size:.9rem;line-height:1.4}
+#verdict[data-s=match]{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+#verdict[data-s=mismatch],#verdict[data-s=invalid],#verdict[data-s=fail]{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+#verdict[data-s=warn]{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+section{border-top:2px solid var(--ink);padding:.8rem 0 .9rem}
+h2{font-size:.95rem;margin:0 0 .5rem;display:flex;gap:.5rem;align-items:center}
+h2 i{font-style:normal;background:var(--ink);color:var(--paper);min-width:1.5rem;height:1.5rem;display:inline-grid;place-items:center;font:700 .85rem ui-monospace,Consolas,monospace}
+button{font:inherit;font-weight:600;padding:.4rem .9rem;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;min-height:2.75rem}
+button.pri{background:var(--ink);color:var(--paper)}
+button:hover:not(:disabled){background:#3a3a33;color:var(--paper)}
+button:disabled{opacity:.45;cursor:default}
+button.txt{border-color:transparent;text-decoration:underline;padding-inline:.5rem}
+:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#fmeta{margin:.5rem 0 0;padding:.5rem .7rem;background:#fff;border:1px solid var(--ink);overflow-wrap:anywhere}
+#fmeta .n{font-weight:700}
+#fmeta .s{color:var(--mute);font-size:.9rem;display:block}
+#fmeta.none{background:transparent;border-style:dashed;color:var(--mute)}
+.hint{margin:.35rem 0 0;color:var(--mute);font-size:.85rem}
+.err{margin:.35rem 0 0;color:var(--bad);font-weight:700;font-size:.92rem;overflow-wrap:anywhere}
+.err:empty{display:none}
+textarea{display:block;width:100%;min-height:4.5rem;padding:.55rem;border:2px solid var(--ink);background:#fff;color:var(--ink);font:.88rem/1.45 ui-monospace,Consolas,monospace;resize:vertical}
+.sha{display:block;width:100%;padding:.5rem;border:1px solid var(--ink);background:#fff;font:.92rem/1.45 ui-monospace,Consolas,monospace;word-break:break-all;min-height:2.6rem}
+.sha:empty::before{content:"—";color:var(--mute)}
+#cmsg{font-size:.85rem;color:var(--mute)}
+@media (max-width:22rem){main{padding-inline:.6rem}#vt{font-size:1.2rem}#vi{font-size:1.5rem;width:1.5rem}}
+@media (min-width:48rem){h1{font-size:1.5rem}#vt{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>技能包收件核验</h1>
+<p class="rule"><b>请从独立可信的渠道取得参考值。</b>本页只比对整包指纹，不验证来源、ZIP 结构或安装状态。文件留在本机，全程离线。</p>
+</header>
+<p id="nocrypto" role="alert" hidden>浏览器不支持 Web Crypto（crypto.subtle），无法计算 SHA-256。</p>
+
+<div class="top">
+<div id="verdict" data-s="idle" role="status" aria-live="polite" aria-atomic="true">
+<span id="vi" aria-hidden="true">…</span>
+<div><p id="vt">待核</p><p id="vd"></p></div>
+</div>
+</div>
+
+<section aria-labelledby="h1">
+<h2 id="h1"><i>1</i>选择 ZIP 包</h2>
+<div class="row">
+<button type="button" class="pri" id="pickbtn" aria-describedby="fmeta">选择文件…</button>
+<input type="file" id="file" class="vh" tabindex="-1" aria-hidden="true">
+</div>
+<p id="fmeta" class="none" aria-live="polite"></p>
+<p class="err" id="ferr" role="alert"></p>
+<p class="hint">文件上限为 2 MiB。重新选择可换包，取消会保留当前文件。</p>
+</section>
+
+<section aria-labelledby="h2">
+<h2 id="h2"><i>2</i>粘贴预期值</h2>
+<label for="exp" class="vh">预期 SHA-256 或 JSON 回执</label>
+<textarea id="exp" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="64 位十六进制，或 {&quot;schema&quot;:1,&quot;sha256&quot;:&quot;…&quot;}"></textarea>
+<p class="err" id="eerr" role="alert"></p>
+<p class="hint">直接粘贴指纹时不区分大小写。JSON 回执只读取 schema（数字 1）和 sha256（64 位小写十六进制）。</p>
+</section>
+
+<section aria-labelledby="h3">
+<h2 id="h3"><i>3</i>实际整包 SHA-256</h2>
+<output class="sha" id="actual" tabindex="0" aria-label="实际整包 SHA-256"></output>
+<div class="row" style="margin-top:.5rem">
+<button type="button" id="copy" disabled>复制</button>
+<button type="button" class="txt" id="clear">清空全部</button>
+<span id="cmsg" role="status"></span>
+</div>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+var MAX=2097152;
+var $=function(i){return document.getElementById(i)};
+var fileEl=$("file"),expEl=$("exp"),verdict=$("verdict");
+var file={s:"none"};   // none|reading|ready|empty|big|fail
+var token=0;           // 选包或清空后忽略过期的读取结果
+var ctok=0;            // 选包、清空或复制后忽略过期回调
+var hasCrypto=!!(window.crypto&&window.crypto.subtle&&window.crypto.subtle.digest);
+if(!hasCrypto)$("nocrypto").hidden=false;
+
+function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0")}).join("")}
+function fmtSize(n){return n+" 字节"+(n>=1024?"（"+(n/1024).toFixed(n>=10240?0:1)+" KiB）":"")}
+
+function parseExp(raw){
+  var t=raw.trim();
+  if(!t)return {k:"none"};
+  if(t.charAt(0)==="{"||t.charAt(0)==="["){
+    var o;
+    try{o=JSON.parse(t)}catch(e){return {k:"bad",m:"JSON 无法解析。"}}
+    if(!o||typeof o!=="object"||Array.isArray(o))return {k:"bad",m:"JSON 必须是对象。"};
+    if(o.schema!==1)return {k:"bad",m:"schema 必须是数字 1。"};
+    if(typeof o.sha256!=="string")return {k:"bad",m:"缺少字符串字段 sha256。"};
+    if(!/^[0-9a-f]{64}$/.test(o.sha256))return {k:"bad",m:"sha256 必须是 64 位小写十六进制。"};
+    return {k:"ok",sha:o.sha256};
+  }
+  if(!/^[0-9a-fA-F]{64}$/.test(t))return {k:"bad",m:"需要恰好 64 位十六进制字符，或完整 JSON。"};
+  return {k:"ok",sha:t.toLowerCase()};
+}
+
+function setMeta(){
+  var el=$("fmeta");
+  while(el.firstChild)el.removeChild(el.firstChild);
+  if(file.s==="none"){el.className="none";el.textContent="未选择文件";return}
+  el.className="";
+  var n=document.createElement("span");n.className="n";n.textContent=file.name;
+  var s=document.createElement("span");s.className="s";
+  s.textContent=fmtSize(file.size)+(file.s==="reading"?" · 正在计算…":"");
+  el.appendChild(n);el.appendChild(s);
+}
+
+function render(){
+  var e=parseExp(expEl.value),s="idle",t="待核",d="",g="…";
+  var err="";
+  setMeta();
+  if(file.s==="empty")err="空文件（0 字节），无法核验。";
+  if(file.s==="big")err="文件超过 2 MiB 上限（2097152 字节），未读取。";
+  if(file.s==="fail")err=file.m||"读取失败，请重新选择。";
+  $("ferr").textContent=err;
+  $("eerr").textContent=e.k==="bad"?"请检查预期值。"+e.m:"";
+  var sha=file.s==="ready"?file.sha:"";
+  $("actual").textContent=sha;$("copy").disabled=!sha;
+
+  if(e.k==="bad"){s="invalid";t="无效输入";d="预期值格式有误，已拒绝比对。";g="!"}
+  else if(file.s==="empty"){s="fail";t="空文件";d="请选择非空的 ZIP 包。";g="✗"}
+  else if(file.s==="big"){s="fail";t="超过 2 MiB";d="包过大，不符合约定。";g="✗"}
+  else if(file.s==="fail"){s="fail";t="读取失败";d="浏览器未能读取该文件。";g="✗"}
+  else if(file.s==="none"){d=e.k==="ok"?"预期值就绪，请选择 ZIP 包。":"选择 ZIP 包并填入预期值。"}
+  else if(file.s==="reading"){d="正在计算 SHA-256…"}
+  else if(e.k==="none"){s="warn";d="已算出实际值，请填入可信渠道的预期值。";g="?"}
+  else if(e.sha===file.sha){s="match";t="匹配";d="整包原始字节的 SHA-256 与预期值一致。";g="✓"}
+  else{s="mismatch";t="不匹配";d="请勿使用此包，经可信渠道重新获取。";g="✗"}
+  verdict.setAttribute("data-s",s);$("vt").textContent=t;$("vd").textContent=d;$("vi").textContent=g;
+}
+
+function pick(f){
+  var my=++token;ctok++;
+  $("cmsg").textContent="";
+  file={s:"none"};
+  if(!f){render();return}
+  file={s:"reading",name:f.name,size:f.size};
+  if(f.size===0)file.s="empty";
+  else if(f.size>MAX)file.s="big";
+  if(file.s!=="reading"){render();return}
+  if(!hasCrypto){file={s:"fail",name:f.name,size:f.size,m:"浏览器不支持 Web Crypto，无法计算指纹。"};render();return}
+  render();
+  var rd;
+  try{rd=f.arrayBuffer?f.arrayBuffer():new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(r.error)};r.readAsArrayBuffer(f)})}
+  catch(x){rd=Promise.reject(x)}
+  rd.then(function(buf){
+    if(my!==token)return null;
+    if(buf.byteLength===0){file={s:"empty",name:f.name,size:0};return null}
+    if(buf.byteLength>MAX){file={s:"big",name:f.name,size:buf.byteLength};return null}
+    return crypto.subtle.digest("SHA-256",buf).then(function(h){
+      if(my!==token)return;
+      file={s:"ready",name:f.name,size:buf.byteLength,sha:hex(h)};
+    });
+  }).catch(function(){
+    if(my!==token)return;
+    file={s:"fail",name:f.name,size:f.size};
+  }).then(function(){if(my===token)render()});
+}
+
+$("pickbtn").addEventListener("click",function(){fileEl.click()});
+fileEl.addEventListener("change",function(){
+  var f=fileEl.files&&fileEl.files[0];
+  if(!f)return;            // 取消时保持当前文件
+  fileEl.value="";         // 允许重选同一文件，界面从 file 状态读取名称
+  pick(f);
+});
+expEl.addEventListener("input",render);
+$("clear").addEventListener("click",function(){
+  token++;ctok++;file={s:"none"};fileEl.value="";expEl.value="";$("cmsg").textContent="";render();$("pickbtn").focus();
+});
+$("copy").addEventListener("click",function(){
+  var v=file.s==="ready"?file.sha:"";if(!v)return;
+  var my=++ctok,m=$("cmsg");
+  function live(){return my===ctok&&file.s==="ready"&&file.sha===v}
+  function sel(){
+    if(!live())return;
+    var r=document.createRange();r.selectNodeContents($("actual"));
+    var g=getSelection();g.removeAllRanges();g.addRange(r);m.textContent="请按 Ctrl+C 复制已选中的值。";
+  }
+  m.textContent="";
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    var p;try{p=navigator.clipboard.writeText(v)}catch(x){sel();return}
+    p.then(function(){if(live())m.textContent="已复制。"},sel);
+  }else sel();
+});
+render();
+})();
+</script>
+</body>
+</html>
