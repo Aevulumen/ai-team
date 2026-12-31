@@ -4,6 +4,8 @@
 
 AI Team 默认优先让不同模型协作，只有一个合格模型时也能工作。直接说“用 AI Team”并给出目标和限制即可，无需每次指定多模型、购买指定订阅或安装 Orca。普通项目中，未调用团队的请求沿用原有处理方式。
 
+本版将按需启动的只读方案设计从统筹中单列，创意拓展优先交 Gemini，之后的审查与收束优先交 GPT。沿用用户选定的协调者模型与档位。
+
 ## 直接使用
 
 把 [skills/ai-team](skills/ai-team/SKILL.md) 整个目录放入支持的技能目录，保留 `references/`。也可以在当前仓库直接指定入口文件。下面三条请求分别适合探索、实现和审查。
@@ -18,8 +20,9 @@ AI Team 默认优先让不同模型协作，只有一个合格模型时也能工
 
 | 团队职责 | 合格人选的优先顺序 | 交付重点 |
 | --- | --- | --- |
-| Neon 统筹 | Claude → GPT → Gemini | 梳理目标、处理跨模块依赖与分歧，决定取舍，逐项验收 |
-| Venus 创意与前端 | Gemini → Claude → GPT | 提出有差异的解法，验证用户操作路径，实现交互与视觉方案 |
+| Neon 统筹 | 用户自定。需要选人时 Claude → GPT → Gemini | 明确目标和授权，安排依赖及写入隔离，决定取舍并验收 |
+| 只读方案设计 | 先 Gemini 创意拓展，后 GPT 审查与收束 | 给出有区分度的候选，再用契约、反例、风险与成本筛选 |
+| Venus 前端实现 | Gemini → Claude → GPT | 实现交互与视觉方案，验证用户操作路径 |
 | Vulcan 核心实现与验证 | GPT → Claude → Gemini | 核对契约、找反例、最小修复，给出可复现的测试证据 |
 | 独立技术审查 | GPT → Claude → Gemini | 独立核查正确性、边界与回归 |
 | Themis 工程审查 | Claude → GPT → Gemini | 独立核查复杂度、权限与可维护性 |
@@ -42,7 +45,7 @@ AI Team 默认优先让不同模型协作，只有一个合格模型时也能工
 | --- | --- |
 | 直接调用团队 | 加载 [ai-team](skills/ai-team/SKILL.md)，当前会话统筹，优先让不同模型分工。指定只用本会话时按职责顺序完成 |
 | 已在普通项目使用统一入口 | [ai-team-dispatch](skills/ai-team-dispatch/SKILL.md) 对新团队任务加载核心技能，遵循同一选模规则，支持从可信仓库的链接目标定位 |
-| 明确交给 Neon Bot | 可选的 Orca 模式。用 `ai-team-dispatch` 转交，Neon 按 [SOUL.md](bots/neon/SOUL.md) 和其安装的技能统筹，发起方不重复执行 |
+| 明确交给 Neon Bot | 可选的 Orca 模式。用 `ai-team-dispatch` 转交，Neon 会话使用 Bot 自己配置的模型和档位，按 [SOUL.md](bots/neon/SOUL.md) 和已安装技能统筹 |
 
 已交接的任务走原会话续接。仅讨论、维护技能或提及角色名不触发团队派发。
 
